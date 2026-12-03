@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeachStudio Pro — آن لائن کلاس روم اور براڈکاسٹ اسٹوڈیو</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Nastaliq Urdu"', 'Inter', 'sans-serif'],
+            inter: ['Inter', 'sans-serif']
+          },
+          colors: {
+            studio: {
+              950: '#070b14',
+              900: '#0d1322',
+              850: '#131c31',
+              800: '#1a2642'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070b14;
+      color: #f8fafc;
+      font-family: "Noto Nastaliq Urdu", Inter, sans-serif;
+      overflow-x: hidden;
+    }
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 440px;
+      aspect-ratio: 16 / 9;
+      max-height: 76vh;
+      margin: 0 auto;
+      background: radial-gradient(circle at top right, #172554 0%, #090e1a 60%, #050811 100%);
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transition: aspect-ratio 0.25s ease, max-width 0.25s ease, border-radius 0.25s ease;
+    }
+    .stage-wrapper.ratio-fb { aspect-ratio: 4 / 3; max-width: 960px; }
+    .stage-wrapper.ratio-tiktok { aspect-ratio: 9 / 16; max-width: 440px; max-height: 82vh; }
+    .stage-wrapper.ratio-yt { aspect-ratio: 16 / 9; max-width: 100%; }
+    .stage-wrapper:fullscreen,
+    .stage-wrapper.pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      z-index: 9990 !important;
+    }
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 28;
+      touch-action: none;
+    }
+    #drawCanvas.draw-active { cursor: crosshair; pointer-events: auto; }
+    #drawCanvas.draw-passthrough { cursor: default; pointer-events: none; }
+
+    @keyframes marqueeRTL {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes marqueeLTR {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .ticker-rtl { display: inline-block; white-space: nowrap; animation: marqueeRTL var(--ticker-speed, 16s) linear infinite; }
+    .ticker-ltr { display: inline-block; white-space: nowrap; animation: marqueeLTR var(--ticker-speed, 16s) linear infinite; }
+    .ticker-paused { animation-play-state: paused !important; }
+
+    @keyframes camFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes camPulse {
+      0%, 100% { scale: 1; }
+      50% { scale: 1.06; }
+    }
+    @keyframes camBounce {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-14px); }
+      70% { transform: translateY(-5px); }
+    }
+    @keyframes camSlideLR {
+      0%, 100% { transform: translateX(-16px); }
+      50% { transform: translateX(16px); }
+    }
+    @keyframes camSlideRL {
+      0%, 100% { transform: translateX(16px); }
+      50% { transform: translateX(-16px); }
+    }
+    @keyframes camSpin {
+      0% { rotate: 0deg; }
+      100% { rotate: 360deg; }
+    }
+    .fx-float { animation: camFloat 3s ease-in-out infinite; }
+    .fx-pulse { animation: camPulse 2.2s ease-in-out infinite; }
+    .fx-bounce { animation: camBounce 2.2s ease-in-out infinite; }
+    .fx-slide-lr { animation: camSlideLR 3.4s ease-in-out infinite; }
+    .fx-slide-rl { animation: camSlideRL 3.4s ease-in-out infinite; }
+    .fx-spin { animation: camSpin 9s linear infinite; }
+
+    /* Teacher Cam Texture & Pattern Presets */
+    .cam-tex-none { background-image: none !important; }
+    .cam-tex-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px) !important;
+      background-size: 18px 18px !important;
+    }
+    .cam-tex-dots {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.5px, transparent 1.5px) !important;
+      background-size: 14px 14px !important;
+    }
+    .cam-tex-stripes {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.12) 0px,
+        rgba(255, 255, 255, 0.12) 8px,
+        transparent 8px,
+        transparent 16px
+      ) !important;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #263554; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-950 text-slate-100 select-none">
+
+  <!-- Toast / Message Box (No alert/confirm) -->
+  <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[10000] max-w-[92vw] rounded-2xl bg-slate-900/95 border border-sky-400/60 px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-2xl flex items-center gap-3">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">پیغام تیار ہے۔</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-50 bg-studio-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-600 flex items-center justify-center text-lg shadow-lg">🎓</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">TeachStudio Pro</h1>
+          <p class="text-[11px] text-slate-400">کلاس روم، ویڈیو اسٹوڈیو، نیوز ٹکر اور AI بلڈر</p>
+        </div>
+      </div>
+
+      <!-- Recording & Share Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span id="recTimerBadge" class="hidden px-2.5 py-1 rounded-xl bg-rose-950/90 border border-rose-500/60 text-rose-200 text-xs font-mono font-bold">● REC 00:00</span>
+        <button id="btnStartRec" type="button" onclick="startRecording()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition cursor-pointer">▶ ریکارڈنگ (1)</button>
+        <button id="btnStopRec" type="button" onclick="stopRecording()" disabled class="px-3 py-1.5 rounded-xl bg-rose-600/50 text-rose-200/60 text-xs font-bold transition cursor-pointer disabled:cursor-not-allowed">⏹ روکیں (2)</button>
+        <button type="button" onclick="openRecordingsModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition cursor-pointer">🎬 ریکارڈنگز (<span id="recCountBadge">0</span>)</button>
+        <button type="button" onclick="shareCurrentVideo()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer">📤 شیئر / ایکسپورٹ</button>
+        <button type="button" onclick="copyJoinLink()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition cursor-pointer">🔗 جوائن لنک</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+
+    <!-- Left/Center Stage & Controls (8 cols on lg) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+
+      <!-- Quick Action Toolbar -->
+      <div class="bg-studio-900/90 border border-slate-800 rounded-2xl p-2.5 flex flex-wrap items-center gap-1.5">
+        <label class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5">
+          <span>📁 گیلری سے ویڈیو/تصویر</span>
+          <input id="galleryInput" type="file" accept="video/*,image/*" class="hidden" onchange="handleGalleryFile(event)" />
+        </label>
+
+        <button id="btnVideoInteract" type="button" onclick="toggleVideoInteractMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold transition cursor-pointer">🎮 ویڈیو کنٹرول: آن</button>
+        <button id="btnScreenShare" type="button" onclick="toggleScreenShare()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition cursor-pointer">🖥️ اسکرین شیئر</button>
+        <button id="btnToggleBrowser" type="button" onclick="toggleBrowserPanel()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition cursor-pointer">🌐 براؤزر</button>
+        <button type="button" onclick="toggleStageFullscreen()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold transition cursor-pointer">⛶ فل اسکرین</button>
+
+        <!-- Ratio Presets -->
+        <div class="flex items-center gap-1 bg-studio-950 border border-slate-800 rounded-xl p-1 mr-auto">
+          <button type="button" onclick="setStageRatio('yt')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white cursor-pointer" id="ratioBtn-yt">YouTube 16:9</button>
+          <button type="button" onclick="setStageRatio('fb')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 cursor-pointer" id="ratioBtn-fb">Facebook 4:3</button>
+          <button type="button" onclick="setStageRatio('tiktok')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 cursor-pointer" id="ratioBtn-tiktok">TikTok 9:16</button>
+        </div>
+      </div>
+
+      <!-- Permission & Media Quick Bar -->
+      <div class="bg-studio-900/75 border border-slate-800/90 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnTeacherCam" type="button" onclick="toggleTeacherCamera()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">📷 کیمرہ آن/آف</button>
+          <button id="btnTeacherMic" type="button" onclick="toggleTeacherMic()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">🎙️ مائیک آن/آف</button>
+          <button id="btnSpeakerMute" type="button" onclick="toggleSpeakerMute()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold cursor-pointer">🔊 اسپیکر آن</button>
+          <input id="speakerVolumeRange" type="range" min="0" max="1" step="0.05" value="1" oninput="setSpeakerVolume(this.value)" class="w-20 accent-sky-400 cursor-pointer" title="آواز والیوم" />
+          <button type="button" onclick="requestAllPermissions()" class="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 border border-indigo-500/40 text-indigo-200 font-bold cursor-pointer">🔐 پرمیشن ٹیسٹ</button>
+        </div>
+
+        <!-- Drawing Tools -->
+        <div class="flex flex-wrap items-center gap-1">
+          <button id="btnDrawMode" type="button" onclick="toggleDrawMode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold cursor-pointer">✏️ پین: آف</button>
+          <input id="penColor" type="color" value="#38bdf8" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" title="قلم کا رنگ" />
+          <input id="penSize" type="range" min="2" max="14" value="4" class="w-16 accent-sky-400 cursor-pointer" title="موٹائی" />
+          <button type="button" onclick="clearCanvas()" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold cursor-pointer">🧹 صاف</button>
+        </div>
+      </div>
+
+      <!-- MAIN BROADCAST STAGE -->
+      <div id="broadcastStage" class="stage-wrapper">
+
+        <!-- Top News Ticker -->
+        <div id="topTickerBar" class="hidden absolute top-0 inset-x-0 z-40 h-9 flex items-center overflow-hidden px-3 text-xs sm:text-sm font-bold text-white shadow-lg">
+          <span class="shrink-0 ml-2 px-2 py-0.5 rounded bg-black/40 text-[11px]">ٹاپ نیوز</span>
+          <div class="flex-1 overflow-hidden">
+            <span id="topTickerText" class="ticker-rtl">خوش آمدید! آن لائن تدریسی کلاس شروع ہو چکی ہے۔</span>
+          </div>
+        </div>
+
+        <!-- Custom Animated Overlay (Logo / Name / Picture / Text) -->
+        <div id="brandOverlay" class="hidden absolute top-12 right-4 z-30 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur border border-white/20 shadow-xl cursor-move" style="transform-origin: center;">
+          <img id="brandOverlayImg" src="" alt="لوگو/تصویر" class="hidden w-9 h-9 rounded-full object-cover border border-sky-400" />
+          <div>
+            <div id="brandOverlayTitle" class="text-xs sm:text-sm font-extrabold text-white">استاد کا نام / لوگو</div>
+            <div id="brandOverlaySub" class="text-[10px] text-sky-300">لائیو سیشن</div>
+          </div>
+        </div>
+
+        <!-- Gallery Video / Image / Screen Share Layer -->
+        <div id="mediaLayer" class="absolute top-12 left-4 z-20 w-[68%] max-w-[620px] min-w-[220px] rounded-2xl overflow-hidden bg-slate-950/95 border border-sky-400/35 shadow-2xl" style="resize: both;">
+          <div id="mediaDragBar" class="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 border-b border-slate-800 cursor-move text-[11px] text-slate-300">
+            <span class="font-bold flex items-center gap-1.5">🎬 <span id="mediaTitleLabel">میڈیا اسکرین</span></span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleVideoPlayPause()" class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">▶/❚❚</button>
+              <button type="button" onclick="toggleMediaMute()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold cursor-pointer" id="btnMediaMute">🔊</button>
+              <button type="button" onclick="clearMediaLayer()" class="px-1.5 py-0.5 rounded bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+
+          <div class="relative bg-black flex items-center justify-center min-h-[210px]">
+            <video id="stageVideo" class="w-full max-h-[380px] object-contain" playsinline controls></video>
+            <img id="stageImage" alt="گیلری تصویر" class="hidden w-full max-h-[380px] object-contain" />
+            <div id="mediaPlaceholder" class="p-6 text-center text-slate-400 text-xs sm:text-sm space-y-2">
+              <div class="text-3xl">🎥</div>
+              <div class="font-bold text-slate-200">گیلری سے ویڈیو/تصویر منتخب کریں یا اسکرین شیئر چلائیں</div>
+              <p class="text-[11px] text-slate-400">ویڈیو پر کلک کرنے پر لائنیں نہیں لگیں گی؛ آواز اور پلے بیک مکمل کام کریں گے۔</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Built-in Mini Browser Panel on Stage -->
+        <div id="browserPanel" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-30 w-[86%] max-w-[640px] rounded-2xl bg-slate-900 border border-cyan-400/50 shadow-2xl overflow-hidden">
+          <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-2 border-b border-slate-800">
+            <span class="text-xs font-bold text-cyan-300 shrink-0">🌐 براؤزر</span>
+            <input id="browserUrlInput" type="text" value="https://example.com" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-inter" dir="ltr" onkeydown="if(event.key==='Enter') navigateBrowser()" />
+            <button type="button" onclick="navigateBrowser()" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">چلائیں</button>
+            <button type="button" onclick="toggleBrowserPanel(false)" class="px-2 py-1 rounded-lg bg-rose-900/80 text-rose-200 text-xs font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="bg-slate-950 p-3 text-xs space-y-2">
+            <iframe id="browserFrame" src="about:blank" class="w-full h-48 rounded-xl bg-white border border-slate-800"></iframe>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>اگر کوئی ویب سائٹ iframe بلاک کرے تو "اسکرین شیئر" سے براہِ راست دکھائیں۔</span>
+              <button type="button" onclick="injectPreviewIntoBrowser()" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold cursor-pointer">AI کوڈ پریویو دکھائیں</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Camera Box (Draggable, Resizable, 9 Positions, Circle/Square/Fullscreen, Animation) -->
+        <div id="teacherCamBox" class="rounded-full overflow-hidden border-2 border-sky-400 bg-slate-900 shadow-2xl cursor-move flex items-center justify-center" style="position: absolute; z-index: 45; width: 165px; height: 165px; bottom: 52px; right: 16px;">
+          <video id="teacherCamVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+          <div id="teacherCamAvatar" class="flex flex-col items-center justify-center text-center p-2 bg-gradient-to-br from-sky-900/90 via-indigo-950 to-slate-950 w-full h-full">
+            <div class="text-2xl sm:text-3xl">👨‍🏫</div>
+            <div id="camStatusLabel" class="text-[10px] font-bold text-sky-200 mt-0.5">استاد کیمرہ</div>
+          </div>
+          <!-- Quick Up/Down, Front/Back & Size Buttons on Teacher Cam -->
+          <div class="absolute top-1.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 bg-slate-950/85 border border-white/15 rounded-full px-1.5 py-0.5 text-[10px]">
+            <button type="button" onclick="nudgeCamVertical(-14)" class="px-1 hover:text-sky-300 cursor-pointer" title="اوپر (Up)">▲</button>
+            <button type="button" onclick="nudgeCamVertical(14)" class="px-1 hover:text-sky-300 cursor-pointer" title="نیچے (Down)">▼</button>
+            <button type="button" onclick="toggleCamLayerOrder()" class="px-1 hover:text-amber-300 cursor-pointer" title="آگے / پیچھے">⇅</button>
+            <button type="button" onclick="updateCamSize(state.camSize + 25)" class="px-1 hover:text-emerald-300 cursor-pointer" title="بڑا کریں">+</button>
+            <button type="button" onclick="updateCamSize(state.camSize - 25)" class="px-1 hover:text-rose-300 cursor-pointer" title="چھوٹا کریں">-</button>
+          </div>
+        </div>
+
+        <!-- Auto-Hide Alert Banner (2 to 5 sec, Click to Hide) -->
+        <div id="stageStudentAutoAlert" class="hidden z-[60] max-w-[92%] sm:max-w-lg rounded-2xl bg-slate-950/95 border border-sky-400/70 px-4 py-2.5 text-xs text-white shadow-2xl cursor-pointer"></div>
+
+        <!-- Active Mic/Cam Students Strip at Bottom of Stage -->
+        <div id="stageActiveStudents" class="hidden absolute bottom-11 left-1/2 -translate-x-1/2 z-30 flex flex-wrap justify-center gap-1.5 max-w-[94%]"></div>
+
+        <!-- Drawing Canvas Layer -->
+        <canvas id="drawCanvas" class="draw-passthrough"></canvas>
+
+        <!-- Bottom News Ticker / Promotion Strip -->
+        <div id="bottomTickerBar" class="absolute bottom-0 inset-x-0 z-40 h-9 flex items-center overflow-hidden px-3 text-xs sm:text-sm font-bold text-white shadow-lg" style="background: linear-gradient(90deg, #0284c7, #4f46e5);">
+          <span id="bottomTickerBadge" class="shrink-0 ml-2 px-2 py-0.5 rounded bg-black/40 text-[11px]">نیوز ٹکر</span>
+          <div class="flex-1 overflow-hidden">
+            <span id="bottomTickerText" class="ticker-rtl">اہم اعلان: آج کے لیکچر میں پریکٹیکل اور سوال و جواب شامل ہیں۔</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Feature Tabs (Camera, Tickers, Brand/Animation, AI Agent) -->
+      <div class="bg-studio-900 border border-slate-800 rounded-2xl p-3 space-y-3">
+        <div class="flex flex-wrap gap-1.5 border-b border-slate-800 pb-2.5">
+          <button type="button" onclick="switchStudioTab('cam')" id="tabBtn-cam" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">📷 کیمرہ و پوزیشن</button>
+          <button type="button" onclick="switchStudioTab('ticker')" id="tabBtn-ticker" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer">📰 نیوز ٹکر و گریڈینٹ</button>
+          <button type="button" onclick="switchStudioTab('brand')" id="tabBtn-brand" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer">✨ لوگو، نام و اینیمیشن</button>
+          <button type="button" onclick="switchStudioTab('ai')" id="tabBtn-ai" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer">🤖 AI ایجنٹ و کوڈ بلڈر</button>
+        </div>
+
+        <!-- Tab 1: Camera Controls -->
+        <div id="studioTab-cam" class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">کیمرہ شکل</label>
+              <select id="camShapeSelect" onchange="updateCamShape(this.value)" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="circle">دائرہ (Circle)</option>
+                <option value="square">چوکور / باکس</option>
+                <option value="fullscreen">فل اسکرین کیمرہ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">پوزیشن (9 مقامات)</label>
+              <select id="camPosSelect" onchange="updateCamPosition(this.value)" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="bottom-right">نیچے دائیں (Bottom Right)</option>
+                <option value="bottom-left">نیچے بائیں (Bottom Left)</option>
+                <option value="bottom-center">مڈل باٹم (Bottom Center)</option>
+                <option value="top-right">اوپر دائیں (Top Right)</option>
+                <option value="top-left">اوپر بائیں (Top Left)</option>
+                <option value="top-center">مڈل ٹاپ (Top Center)</option>
+                <option value="center-left">لیفٹ مڈل (Center Left)</option>
+                <option value="center-right">رائٹ مڈل (Center Right)</option>
+                <option value="center">سینٹر (Center)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">سائز: <span id="camSizeVal">165px</span></label>
+              <input id="camSizeRange" type="range" min="90" max="420" value="165" oninput="updateCamSize(this.value)" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">کیمرہ موومنٹ / لیئر</label>
+              <div class="flex gap-1.5">
+                <select id="camAnimSelect" onchange="updateCamAnim(this.value)" class="flex-1 bg-studio-950 border border-slate-700 rounded-xl px-2 py-1.5 text-white">
+                  <option value="none">کوئی موومنٹ نہیں</option>
+                  <option value="fx-float">فلوٹ (Float)</option>
+                  <option value="fx-pulse">پلس (Pulse)</option>
+                  <option value="fx-bounce">باؤنس (Bounce)</option>
+                  <option value="fx-slide-lr">لیفٹ ٹو رائٹ</option>
+                  <option value="fx-slide-rl">رائٹ ٹو لیفٹ</option>
+                  <option value="fx-spin">روٹیٹ / اسپن</option>
+                </select>
+                <button type="button" onclick="toggleCamLayerOrder()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold cursor-pointer" title="آگے / پیچھے">⇅</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera Color Gradient, Texture, Pattern & Up/Down/Front/Back Quick Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 border-t border-slate-800/80">
+            <div>
+              <label class="block text-slate-400 mb-1">کیمرہ کلر گریڈینٹ</label>
+              <select id="camGradSelect" onchange="updateCamStyle()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="grad-ocean">اوشن بلیو گریڈینٹ</option>
+                <option value="grad-sunset">سن سیٹ / پرپل گریڈینٹ</option>
+                <option value="grad-emerald">ایمرلڈ گرین گریڈینٹ</option>
+                <option value="grad-gold">گولڈن ایمبر گریڈینٹ</option>
+                <option value="solid-dark">سولڈ ڈارک</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">ٹیکسچر / پیٹرن</label>
+              <select id="camPatternSelect" onchange="updateCamStyle()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="cam-tex-none">سادہ (کوئی پیٹرن نہیں)</option>
+                <option value="cam-tex-grid">گرڈ پیٹرن (Grid)</option>
+                <option value="cam-tex-dots">ڈاٹس ٹیکسچر (Dots)</option>
+                <option value="cam-tex-stripes">اسٹرپس پیٹرن (Stripes)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">بارڈر / ایکسنٹ رنگ</label>
+              <input id="camBorderColor" type="color" value="#38bdf8" onchange="updateCamStyle()" class="w-full h-8 rounded-xl bg-studio-950 border border-slate-700 px-1 cursor-pointer" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">اوپر/نیچے و آگے/پیچھے</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="nudgeCamVertical(-14)" class="flex-1 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">▲ اوپر</button>
+                <button type="button" onclick="nudgeCamVertical(14)" class="flex-1 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">▼ نیچے</button>
+                <button type="button" onclick="toggleCamLayerOrder()" id="btnCamZOrder" class="flex-1 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold cursor-pointer">آگے</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: News Ticker & Gradient Studio -->
+        <div id="studioTab-ticker" class="hidden space-y-2.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-slate-400 mb-1">باٹم ٹکر متن</label>
+              <input id="bottomTickerInput" type="text" value="اہم اعلان: آج کے لیکچر میں پریکٹیکل اور سوال و جواب شامل ہیں۔" oninput="applyTickerSettings()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">ٹاپ ٹکر متن</label>
+              <input id="topTickerInput" type="text" value="خوش آمدید! آن لائن تدریسی کلاس شروع ہو چکی ہے۔" oninput="applyTickerSettings()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">ٹکر ڈسپلے موڈ</label>
+              <select id="tickerModeSelect" onchange="applyTickerSettings()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="both">ڈبل پٹی (ٹاپ + باٹم)</option>
+                <option value="bottom">صرف باٹم پٹی</option>
+                <option value="top">صرف ٹاپ پٹی</option>
+                <option value="none">چھپائیں</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">سمت (Direction) و اسپیڈ</label>
+              <div class="flex items-center gap-1.5">
+                <select id="tickerDirSelect" onchange="applyTickerSettings()" class="bg-studio-950 border border-slate-700 rounded-xl px-2 py-1.5 text-white">
+                  <option value="rtl">رائٹ ٹو لیفٹ</option>
+                  <option value="ltr">لیفٹ ٹو رائٹ</option>
+                </select>
+                <input id="tickerSpeedRange" type="range" min="6" max="35" value="16" oninput="applyTickerSettings()" class="flex-1 accent-sky-400 cursor-pointer" title="اسپیڈ" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <div>
+              <label class="block text-slate-400 mb-1">بیک گراؤنڈ گریڈینٹ / سولڈ</label>
+              <select id="tickerBgPreset" onchange="applyTickerSettings()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+                <option value="grad2">2 کلر گریڈینٹ</option>
+                <option value="grad4">4 کلر گریڈینٹ</option>
+                <option value="grad8">8 کلر گریڈینٹ</option>
+                <option value="grad16">16 کلر گریڈینٹ</option>
+                <option value="grad32">32 کلر گریڈینٹ</option>
+                <option value="solid">سولڈ کلر</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">محفوظ 12 پٹیوں میں سے منتخب کریں</label>
+              <select id="savedTickersSelect" onchange="loadSavedTicker(this.value)" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white"></select>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="saveCurrentTickerToSlot()" class="flex-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">💾 محفوظ کریں</button>
+              <button type="button" onclick="toggleScheduler()" id="btnScheduler" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">⏱️ شیڈولر (3s)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Brand Overlay & Animation -->
+        <div id="studioTab-brand" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">نام / عنوان</label>
+            <input id="brandTitleInput" type="text" value="استاد کا نام / لوگو" oninput="updateBrandOverlay()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">سب ٹائٹل / پروموشن</label>
+            <input id="brandSubInput" type="text" value="لائیو ٹیچنگ سیشن" oninput="updateBrandOverlay()" class="w-full bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">روٹیشن (<span id="brandRotVal">0°</span>) و سائز</label>
+            <div class="flex items-center gap-1.5">
+              <input id="brandRotRange" type="range" min="-180" max="180" value="0" oninput="updateBrandOverlay()" class="w-1/2 accent-sky-400 cursor-pointer" />
+              <input id="brandScaleRange" type="range" min="0.6" max="1.8" step="0.1" value="1" oninput="updateBrandOverlay()" class="w-1/2 accent-sky-400 cursor-pointer" />
+            </div>
+          </div>
+          <div class="flex items-end gap-1.5">
+            <select id="brandAnimSelect" onchange="updateBrandOverlay()" class="flex-1 bg-studio-950 border border-slate-700 rounded-xl px-2 py-1.5 text-white">
+              <option value="none">کوئی موومنٹ</option>
+              <option value="fx-float">فلوٹ</option>
+              <option value="fx-pulse">پلس</option>
+              <option value="fx-slide-lr">لیفٹ ٹو رائٹ</option>
+              <option value="fx-slide-rl">رائٹ ٹو لیفٹ</option>
+            </select>
+            <label class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">
+              🖼️ لوگو
+              <input type="file" accept="image/*" class="hidden" onchange="handleBrandImage(event)" />
+            </label>
+            <button type="button" onclick="toggleBrandOverlay()" id="btnToggleBrand" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">آن</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: AI Agent & Code/Website Builder -->
+        <div id="studioTab-ai" class="hidden space-y-2 text-xs">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="aiPromptInput" type="text" placeholder="کوئی سوال پوچھیں یا ویب سائٹ/کوڈ بنوائیں (مثلاً: حساب کا کوئز صفحہ بنائیں)..." class="flex-1 bg-studio-950 border border-slate-700 rounded-xl px-3 py-2 text-white" onkeydown="if(event.key==='Enter') runAiBuilder()" />
+            <button type="button" onclick="runAiBuilder()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold cursor-pointer">🤖 تیار کریں</button>
+          </div>
+          <div id="aiResponseBox" class="bg-studio-950 border border-slate-800 rounded-xl p-2.5 text-slate-200 max-h-36 overflow-y-auto leading-relaxed">
+            AI ایجنٹ تیار ہے — یہاں آپ تدریسی نکات پوچھ سکتے ہیں یا لائیو کوڈ/ویب سائٹ تیار کر کے براؤزر میں دکھا سکتے ہیں۔
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Students, Groups, File Share & Live Chat (4 cols on lg) -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- Students & Group Permissions -->
+      <div class="bg-studio-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs sm:text-sm font-extrabold text-white">👥 اسٹوڈنٹس (<span id="studentCountLabel">0</span>) اور گروپس</h2>
+          <button type="button" onclick="showAllStudentsAlert()" class="px-2 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-500/40 text-sky-300 text-[11px] font-bold cursor-pointer">لسٹ دکھائیں</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <select id="groupFilterSelect" onchange="applyGroupFilter()" class="bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white">
+            <option value="ALL">تمام گروپس (All)</option>
+            <option value="Group A">گروپ A</option>
+            <option value="Group B">گروپ B</option>
+            <option value="Group C">گروپ C</option>
+          </select>
+          <input id="newStudentNameInput" type="text" placeholder="نیا اسٹوڈنٹ نام..." class="flex-1 min-w-[110px] bg-studio-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" onkeydown="if(event.key==='Enter') addNewStudent()" />
+          <button type="button" onclick="addNewStudent()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">+ شامل</button>
+        </div>
+
+        <div id="studentQuickList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto text-xs"></div>
+      </div>
+
+      <!-- Live Comments & Media/Software File Sharing -->
+      <div class="bg-studio-900 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs sm:text-sm font-extrabold text-white">💬 لائیو کمنٹس اور فائل شیئر</h2>
+          <label class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">
+            📎 تصویر/ویڈیو/آڈیو/فائل
+            <input type="file" class="hidden" onchange="handleChatAttachment(event)" />
+          </label>
+        </div>
+
+        <div id="commentsFeed" class="bg-studio-950 border border-slate-800 rounded-xl p-2.5 h-52 overflow-y-auto space-y-2 text-xs"></div>
+
+        <div class="flex gap-1.5">
+          <input id="chatCommentInput" type="text" placeholder="کمنٹ یا پیغام لکھیں..." class="flex-1 bg-studio-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white" onkeydown="if(event.key==='Enter') sendChatComment()" />
+          <button type="button" onclick="sendChatComment()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">بھیجیں</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Recordings Modal -->
+  <div id="recordingsModal" class="hidden fixed inset-0 z-[9995] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-extrabold text-white">🎬 محفوظ شدہ ریکارڈنگز</h3>
+        <button type="button" onclick="closeRecordingsModal()" class="px-2.5 py-1 rounded-lg bg-rose-900/80 text-rose-200 text-xs font-bold cursor-pointer">✕ بند کریں</button>
+      </div>
+      <div id="recordingsList" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        videoInteract: true,
+        drawMode: false,
+        teacherCamOn: false,
+        teacherMicOn: false,
+        speakerMuted: false,
+        speakerVolume: 1,
+        camShape: 'circle',
+        camPos: 'bottom-right',
+        camSize: 165,
+        camAnim: 'none',
+        camZIndex: 45,
+        camCustomTop: null,
+        camCustomLeft: null,
+        camGrad: 'grad-ocean',
+        camPattern: 'cam-tex-none',
+        camBorder: '#38bdf8',
+        brandVisible: false,
+        brandRot: 0,
+        brandScale: 1,
+        schedulerActive: false,
+        schedulerTimer: null,
+        schedulerIndex: 0,
+        autoAlertTimer: null,
+        mediaRecorder: null,
+        recordedChunks: [],
+        recordings: [],
+        recSeconds: 0,
+        recInterval: null,
+        screenStream: null,
+        camStream: null,
+        selectedGroup: 'ALL',
+        students: [
+          { id: 1, name: 'احمد رضا', group: 'Group A', micOn: true, camOn: false },
+          { id: 2, name: 'عائشہ نور', group: 'Group A', micOn: false, camOn: true },
+          { id: 3, name: 'بلال خان', group: 'Group B', micOn: false, camOn: false },
+          { id: 4, name: 'زینب علی', group: 'Group B', micOn: true, camOn: true },
+          { id: 5, name: 'حمزہ شیخ', group: 'Group C', micOn: false, camOn: false },
+          { id: 6, name: 'مریم صدیقی', group: 'Group C', micOn: false, camOn: false }
+        ],
+        savedTickers: [
+          'اہم اعلان: آج کے لیکچر میں پریکٹیکل اور سوال و جواب شامل ہیں۔',
+          'پروموشن: نئے کورسز میں داخلے جاری ہیں، آج ہی رجسٹریشن کروائیں۔',
+          'ہدایت: سوال پوچھنے کے لیے مائیک آن کریں یا چیٹ میں پیغام لکھیں۔',
+          'بریک ٹائم: پانچ منٹ کے وقفے کے بعد اگلا ٹاپک شروع ہوگا۔'
+        ],
+        comments: [
+          { sender: 'احمد رضا', text: 'استاد جی آواز اور ویڈیو بالکل واضح آ رہی ہے۔', attachment: null },
+          { sender: 'زینب علی', text: 'کیا ہم اس ٹاپک کی فائلیں بھی ڈاؤن لوڈ کر سکیں گے؟', attachment: null }
+        ]
+      };
+
+      window.showToast = function (msg, icon = '✨') {
+        const banner = document.getElementById('toastBanner');
+        const iconEl = document.getElementById('toastIcon');
+        const textEl = document.getElementById('toastText');
+        if (!banner || !textEl) return;
+        iconEl.textContent = icon;
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+      };
+
+      // Stage Ratio & Fullscreen
+      window.setStageRatio = function (ratio) {
+        const stage = document.getElementById('broadcastStage');
+        stage.classList.remove('ratio-yt', 'ratio-fb', 'ratio-tiktok');
+        if (ratio === 'fb') stage.classList.add('ratio-fb');
+        else if (ratio === 'tiktok') stage.classList.add('ratio-tiktok');
+        else stage.classList.add('ratio-yt');
+
+        ['yt', 'fb', 'tiktok'].forEach(r => {
+          const btn = document.getElementById('ratioBtn-' + r);
+          if (!btn) return;
+          btn.className = r === ratio
+            ? 'px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white cursor-pointer'
+            : 'px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 cursor-pointer';
+        });
+        resizeCanvas();
+      };
+
+      window.toggleStageFullscreen = function () {
+        const stage = document.getElementById('broadcastStage');
+        if (!document.fullscreenElement && !stage.classList.contains('pseudo-fullscreen')) {
+          if (stage.requestFullscreen) {
+            stage.requestFullscreen().catch(() => stage.classList.add('pseudo-fullscreen'));
+          } else {
+            stage.classList.add('pseudo-fullscreen');
+          }
+        } else {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          stage.classList.remove('pseudo-fullscreen');
+        }
+        setTimeout(resizeCanvas, 150);
+      };
+
+      // Gallery Video / Image Loader
+      window.handleGalleryFile = function (event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const videoEl = document.getElementById('stageVideo');
+        const imgEl = document.getElementById('stageImage');
+        const placeholder = document.getElementById('mediaPlaceholder');
+        const titleLabel = document.getElementById('mediaTitleLabel');
+
+        titleLabel.textContent = file.name;
+        placeholder.classList.add('hidden');
+
+        if (file.type.startsWith('video/')) {
+          imgEl.classList.add('hidden');
+          videoEl.classList.remove('hidden');
+          videoEl.src = url;
+          videoEl.volume = state.speakerMuted ? 0 : state.speakerVolume;
+          videoEl.play().catch(() => {});
+          showToast('ویڈیو لوڈ ہو گئی ہے۔');
+        } else {
+          videoEl.pause();
+          videoEl.classList.add('hidden');
+          imgEl.classList.remove('hidden');
+          imgEl.src = url;
+          showToast('تصویر اسٹیج پر شامل کر دی گئی ہے۔');
+        }
+        event.target.value = '';
+      };
+
+      window.toggleVideoInteractMode = function () {
+        state.videoInteract = !state.videoInteract;
+        const btn = document.getElementById('btnVideoInteract');
+        btn.textContent = state.videoInteract ? '🎮 ویڈیو کنٹرول: آن' : '🎮 ویڈیو کنٹرول: آف';
+        if (state.videoInteract && state.drawMode) {
+          toggleDrawMode(false);
+        }
+        showToast(state.videoInteract ? 'اب ویڈیو پر کلک کرنے سے لائنیں نہیں لگیں گی۔' : 'ویڈیو کنٹرول آف کر دیا گیا ہے۔');
+      };
+
+      window.toggleVideoPlayPause = function () {
+        const v = document.getElementById('stageVideo');
+        if (!v || v.classList.contains('hidden')) return;
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      };
+
+      window.toggleMediaMute = function () {
+        const v = document.getElementById('stageVideo');
+        const btn = document.getElementById('btnMediaMute');
+        if (!v) return;
+        v.muted = !v.muted;
+        btn.textContent = v.muted ? '🔇' : '🔊';
+      };
+
+      window.clearMediaLayer = function () {
+        const v = document.getElementById('stageVideo');
+        const img = document.getElementById('stageImage');
+        const ph = document.getElementById('mediaPlaceholder');
+        v.pause();
+        v.removeAttribute('src');
+        v.classList.add('hidden');
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+        document.getElementById('mediaTitleLabel').textContent = 'میڈیا اسکرین';
+      };
+
+      // Screen Share
+      window.toggleScreenShare = async function () {
+        if (state.screenStream) {
+          state.screenStream.getTracks().forEach(t => t.stop());
+          state.screenStream = null;
+          clearMediaLayer();
+          showToast('اسکرین شیئرنگ بند کر دی گئی ہے۔');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+          state.screenStream = stream;
+          const v = document.getElementById('stageVideo');
+          document.getElementById('stageImage').classList.add('hidden');
+          document.getElementById('mediaPlaceholder').classList.add('hidden');
+          document.getElementById('mediaTitleLabel').textContent = 'لائیو اسکرین شیئر';
+          v.classList.remove('hidden');
+          v.srcObject = stream;
+          v.play().catch(() => {});
+          stream.getVideoTracks()[0].onended = () => {
+            state.screenStream = null;
+            clearMediaLayer();
+          };
+          showToast('اسکرین شیئرنگ شروع ہو گئی ہے۔');
+        } catch (e) {
+          showToast('اسکرین شیئرنگ منسوخ یا دستیاب نہیں ہے۔', '⚠️');
+        }
+      };
+
+      // Camera, Mic & Speaker Controls
+      window.toggleTeacherCamera = async function () {
+        const videoEl = document.getElementById('teacherCamVideo');
+        const avatarEl = document.getElementById('teacherCamAvatar');
+        const labelEl = document.getElementById('camStatusLabel');
+
+        if (!state.teacherCamOn) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: state.teacherMicOn });
+            state.camStream = stream;
+            videoEl.srcObject = stream;
+            videoEl.classList.remove('hidden');
+            avatarEl.classList.add('hidden');
+            state.teacherCamOn = true;
+            labelEl.textContent = 'کیمرہ آن';
+            showToast('استاد کا کیمرہ آن ہو گیا ہے۔');
+          } catch (e) {
+            state.teacherCamOn = true;
+            labelEl.textContent = 'ورچوئل کیمرہ';
+            showToast('کیمرہ پرمیشن نہیں ملی؛ ورچوئل کیمرہ فعال ہے۔', 'ℹ️');
+          }
+        } else {
+          if (state.camStream) {
+            state.camStream.getTracks().forEach(t => t.stop());
+            state.camStream = null;
+          }
+          videoEl.srcObject = null;
+          videoEl.classList.add('hidden');
+          avatarEl.classList.remove('hidden');
+          state.teacherCamOn = false;
+          labelEl.textContent = 'کیمرہ آف';
+          showToast('استاد کا کیمرہ آف کر دیا گیا ہے۔');
+        }
+      };
+
+      window.toggleTeacherMic = function () {
+        state.teacherMicOn = !state.teacherMicOn;
+        const btn = document.getElementById('btnTeacherMic');
+        btn.className = state.teacherMicOn
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-bold cursor-pointer';
+        btn.textContent = state.teacherMicOn ? '🎙️ مائیک آن' : '🎙️ مائیک آف';
+        showToast(state.teacherMicOn ? 'مائیک آن کر دیا گیا ہے۔' : 'مائیک آف کر دیا گیا ہے۔');
+      };
+
+      window.toggleSpeakerMute = function () {
+        state.speakerMuted = !state.speakerMuted;
+        const v = document.getElementById('stageVideo');
+        if (v) v.volume = state.speakerMuted ? 0 : state.speakerVolume;
+        const btn = document.getElementById('btnSpeakerMute');
+        btn.textContent = state.speakerMuted ? '🔇 میوٹ' : '🔊 اسپیکر آن';
+        showToast(state.speakerMuted ? 'اسپیکر میوٹ کر دیا گیا ہے۔' : 'اسپیکر بحال کر دیا گیا ہے۔');
+      };
+
+      window.setSpeakerVolume = function (val) {
+        state.speakerVolume = Number(val);
+        const v = document.getElementById('stageVideo');
+        if (v && !state.speakerMuted) v.volume = state.speakerVolume;
+      };
+
+      window.requestAllPermissions = async function () {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            s.getTracks().forEach(t => t.stop());
+            showToast('کیمرہ اور مائیک کی پرمیشن مل گئی ہے۔');
+          }
+        } catch (e) {
+          showToast('براہ کرم براؤزر سیٹنگ سے کیمرہ/مائیک کی اجازت دیں۔', '⚠️');
+        }
+      };
+
+      // Camera Shape, Position, Size & Movement
+      window.updateCamShape = function (shape) {
+        state.camShape = shape;
+        state.camCustomTop = null;
+        state.camCustomLeft = null;
+        applyCameraStyles();
+      };
+
+      window.updateCamPosition = function (pos) {
+        state.camPos = pos;
+        state.camCustomTop = null;
+        state.camCustomLeft = null;
+        applyCameraStyles();
+      };
+
+      window.updateCamSize = function (size) {
+        const clamped = Math.min(Math.max(Number(size) || 165, 80), 460);
+        state.camSize = clamped;
+        const sizeLabel = document.getElementById('camSizeVal');
+        const sizeRange = document.getElementById('camSizeRange');
+        if (sizeLabel) sizeLabel.textContent = state.camSize + 'px';
+        if (sizeRange) sizeRange.value = String(state.camSize);
+        applyCameraStyles();
+      };
+
+      window.updateCamAnim = function (anim) {
+        state.camAnim = anim;
+        applyCameraStyles();
+      };
+
+      window.nudgeCamVertical = function (deltaY) {
+        const box = document.getElementById('teacherCamBox');
+        const stage = document.getElementById('broadcastStage');
+        if (!box || !stage) return;
+        const boxRect = box.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        const currentTop = state.camCustomTop !== null ? state.camCustomTop : (boxRect.top - stageRect.top);
+        const currentLeft = state.camCustomLeft !== null ? state.camCustomLeft : (boxRect.left - stageRect.left);
+        const maxTop = Math.max(0, stage.clientHeight - box.offsetHeight);
+        state.camCustomLeft = Math.min(Math.max(0, currentLeft), Math.max(0, stage.clientWidth - box.offsetWidth));
+        state.camCustomTop = Math.min(Math.max(0, currentTop + Number(deltaY || 0)), maxTop);
+        applyCameraStyles();
+      };
+
+      window.updateCamStyle = function () {
+        const gradSel = document.getElementById('camGradSelect');
+        const patSel = document.getElementById('camPatternSelect');
+        const colInp = document.getElementById('camBorderColor');
+        if (gradSel) state.camGrad = gradSel.value;
+        if (patSel) state.camPattern = patSel.value;
+        if (colInp) state.camBorder = colInp.value;
+        applyCameraStyles();
+      };
+
+      function getCamGradientCss(gradKey) {
+        switch (gradKey) {
+          case 'grad-sunset': return 'linear-gradient(135deg, #7c3aed, #db2777, #f97316)';
+          case 'grad-emerald': return 'linear-gradient(135deg, #059669, #0d9488, #0284c7)';
+          case 'grad-gold': return 'linear-gradient(135deg, #d97706, #ea580c, #b45309)';
+          case 'solid-dark': return '#0f172a';
+          case 'grad-ocean':
+          default: return 'linear-gradient(135deg, #0284c7, #1e1b4b, #090d16)';
+        }
+      }
+
+      window.toggleCamLayerOrder = function () {
+        state.camZIndex = state.camZIndex >= 45 ? 18 : 48;
+        const btn = document.getElementById('btnCamZOrder');
+        if (btn) btn.textContent = state.camZIndex >= 45 ? 'آگے' : 'پیچھے';
+        applyCameraStyles();
+        showToast(state.camZIndex >= 45 ? 'استاد کیمرہ آگے (Front) آ گیا ہے۔' : 'استاد کیمرہ پیچھے (Back) چلا گیا ہے۔');
+      };
+
+      function applyCameraStyles() {
+        const box = document.getElementById('teacherCamBox');
+        const avatar = document.getElementById('teacherCamAvatar');
+        if (!box) return;
+
+        // Ensure teacher cam is always visible on stage
+        box.classList.remove('hidden');
+        box.style.display = 'flex';
+        box.style.visibility = 'visible';
+        box.style.opacity = '1';
+
+        box.style.top = '';
+        box.style.bottom = '';
+        box.style.left = '';
+        box.style.right = '';
+        box.style.inset = '';
+        box.style.transform = '';
+        box.style.zIndex = String(state.camZIndex);
+        box.style.borderColor = state.camBorder || '#38bdf8';
+
+        if (avatar) {
+          avatar.style.background = getCamGradientCss(state.camGrad);
+          avatar.classList.remove('cam-tex-none', 'cam-tex-grid', 'cam-tex-dots', 'cam-tex-stripes');
+          if (state.camPattern) avatar.classList.add(state.camPattern);
+        }
+
+        box.classList.remove('fx-float', 'fx-pulse', 'fx-bounce', 'fx-slide-lr', 'fx-slide-rl', 'fx-spin');
+        if (state.camAnim && state.camAnim !== 'none') {
+          box.classList.add(state.camAnim);
+        }
+
+        if (state.camShape === 'fullscreen') {
+          box.style.inset = '0px';
+          box.style.width = '100%';
+          box.style.height = '100%';
+          box.style.borderRadius = '0px';
+          return;
+        }
+
+        box.style.width = state.camSize + 'px';
+        box.style.height = state.camSize + 'px';
+        box.style.borderRadius = state.camShape === 'circle' ? '9999px' : '18px';
+
+        if (state.camCustomTop !== null && state.camCustomLeft !== null) {
+          box.style.top = state.camCustomTop + 'px';
+          box.style.left = state.camCustomLeft + 'px';
+          return;
+        }
+
+        const gap = '16px';
+        const bottomGap = '48px';
+        switch (state.camPos) {
+          case 'bottom-left': box.style.bottom = bottomGap; box.style.left = gap; break;
+          case 'bottom-center': box.style.bottom = bottomGap; box.style.left = '50%'; box.style.transform = 'translateX(-50%)'; break;
+          case 'top-right': box.style.top = gap; box.style.right = gap; break;
+          case 'top-left': box.style.top = gap; box.style.left = gap; break;
+          case 'top-center': box.style.top = gap; box.style.left = '50%'; box.style.transform = 'translateX(-50%)'; break;
+          case 'center-left': box.style.top = '50%'; box.style.left = gap; box.style.transform = 'translateY(-50%)'; break;
+          case 'center-right': box.style.top = '50%'; box.style.right = gap; box.style.transform = 'translateY(-50%)'; break;
+          case 'center': box.style.top = '50%'; box.style.left = '50%'; box.style.transform = 'translate(-50%, -50%)'; break;
+          case 'bottom-right':
+          default: box.style.bottom = bottomGap; box.style.right = gap; break;
+        }
+      }
+
+      // Drawing Canvas
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      function resizeCanvas() {
+        const stage = document.getElementById('broadcastStage');
+        if (!stage || !canvas) return;
+        canvas.width = stage.clientWidth;
+        canvas.height = stage.clientHeight;
+      }
+
+      window.toggleDrawMode = function (forced) {
+        state.drawMode = typeof forced === 'boolean' ? forced : !state.drawMode;
+        const btn = document.getElementById('btnDrawMode');
+        if (state.drawMode) {
+          state.videoInteract = false;
+          document.getElementById('btnVideoInteract').textContent = '🎮 ویڈیو کنٹرول: آف';
+          canvas.classList.remove('draw-passthrough');
+          canvas.classList.add('draw-active');
+          btn.textContent = '✏️ پین: آن';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold cursor-pointer';
+        } else {
+          canvas.classList.remove('draw-active');
+          canvas.classList.add('draw-passthrough');
+          btn.textContent = '✏️ پین: آف';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold cursor-pointer';
+        }
+      };
+
+      window.clearCanvas = function () {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.drawMode) return;
+        drawing = true;
+        const pt = getCanvasPoint(e);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drawing || !state.drawMode) return;
+        const pt = getCanvasPoint(e);
+        ctx.strokeStyle = document.getElementById('penColor').value;
+        ctx.lineWidth = Number(document.getElementById('penSize').value);
+        ctx.lineCap = 'round';
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+      });
+
+      window.addEventListener('pointerup', () => { drawing = false; });
+
+      // News Ticker & Gradients
+      function getGradientByPreset(preset) {
+        switch (preset) {
+          case 'solid': return '#0f172a';
+          case 'grad4': return 'linear-gradient(90deg, #0284c7, #7c3aed, #db2777, #ea580c)';
+          case 'grad8': return 'linear-gradient(90deg, #ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899)';
+          case 'grad16': return 'linear-gradient(270deg, #ff0055, #ff7700, #ffdd00, #44ff00, #00ffaa, #00aaff, #4400ff, #cc00ff)';
+          case 'grad32': return 'linear-gradient(90deg, #0ea5e9, #6366f1, #ec4899, #f59e0b, #10b981, #06b6d4, #8b5cf6, #ef4444)';
+          case 'grad2':
+          default: return 'linear-gradient(90deg, #0284c7, #4f46e5)';
+        }
+      }
+
+      window.applyTickerSettings = function () {
+        const topBar = document.getElementById('topTickerBar');
+        const bottomBar = document.getElementById('bottomTickerBar');
+        const topTextEl = document.getElementById('topTickerText');
+        const bottomTextEl = document.getElementById('bottomTickerText');
+
+        const mode = document.getElementById('tickerModeSelect').value;
+        const dir = document.getElementById('tickerDirSelect').value;
+        const speed = Number(document.getElementById('tickerSpeedRange').value);
+        const bg = getGradientByPreset(document.getElementById('tickerBgPreset').value);
+
+        topTextEl.textContent = document.getElementById('topTickerInput').value || 'نیوز ٹکر';
+        bottomTextEl.textContent = document.getElementById('bottomTickerInput').value || 'نیوز ٹکر';
+
+        topBar.style.background = bg;
+        bottomBar.style.background = bg;
+
+        topBar.classList.toggle('hidden', !(mode === 'top' || mode === 'both'));
+        bottomBar.classList.toggle('hidden', !(mode === 'bottom' || mode === 'both'));
+
+        const animClass = dir === 'ltr' ? 'ticker-ltr' : 'ticker-rtl';
+        [topTextEl, bottomTextEl].forEach(el => {
+          el.classList.remove('ticker-rtl', 'ticker-ltr');
+          el.classList.add(animClass);
+          el.style.setProperty('--ticker-speed', speed + 's');
+        });
+      };
+
+      function renderSavedTickersSelect() {
+        const sel = document.getElementById('savedTickersSelect');
+        sel.innerHTML = state.savedTickers.map((t, i) => `<option value="${i}">پٹی ${i + 1}: ${t.slice(0, 26)}</option>`).join('');
+      }
+
+      window.loadSavedTicker = function (idx) {
+        const txt = state.savedTickers[Number(idx)];
+        if (!txt) return;
+        document.getElementById('bottomTickerInput').value = txt;
+        applyTickerSettings();
+      };
+
+      window.saveCurrentTickerToSlot = function () {
+        const val = document.getElementById('bottomTickerInput').value.trim();
+        if (!val) return;
+        if (state.savedTickers.length >= 12) state.savedTickers.shift();
+        state.savedTickers.push(val);
+        renderSavedTickersSelect();
+        showToast('پٹی محفوظ فہرست میں شامل کر دی گئی ہے۔');
+      };
+
+      window.toggleScheduler = function () {
+        state.schedulerActive = !state.schedulerActive;
+        const btn = document.getElementById('btnScheduler');
+        if (state.schedulerActive) {
+          btn.textContent = '⏹ شیڈولر آن';
+          btn.className = 'px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold cursor-pointer';
+          state.schedulerTimer = setInterval(() => {
+            state.schedulerIndex = (state.schedulerIndex + 1) % state.savedTickers.length;
+            document.getElementById('bottomTickerInput').value = state.savedTickers[state.schedulerIndex];
+            applyTickerSettings();
+          }, 3000);
+          showToast('ٹائم شیڈولر (ہر 3 سیکنڈ) شروع ہو گیا ہے۔');
+        } else {
+          clearInterval(state.schedulerTimer);
+          btn.textContent = '⏱️ شیڈولر (3s)';
+          btn.className = 'px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer';
+          showToast('ٹائم شیڈولر روک دیا گیا ہے۔');
+        }
+      };
+
+      // Brand Overlay & Animation
+      window.toggleBrandOverlay = function () {
+        state.brandVisible = !state.brandVisible;
+        const el = document.getElementById('brandOverlay');
+        const btn = document.getElementById('btnToggleBrand');
+        el.classList.toggle('hidden', !state.brandVisible);
+        btn.textContent = state.brandVisible ? 'آف' : 'آن';
+        updateBrandOverlay();
+      };
+
+      window.updateBrandOverlay = function () {
+        const el = document.getElementById('brandOverlay');
+        document.getElementById('brandOverlayTitle').textContent = document.getElementById('brandTitleInput').value;
+        document.getElementById('brandOverlaySub').textContent = document.getElementById('brandSubInput').value;
+        state.brandRot = Number(document.getElementById('brandRotRange').value);
+        state.brandScale = Number(document.getElementById('brandScaleRange').value);
+        document.getElementById('brandRotVal').textContent = state.brandRot + '°';
+
+        el.classList.remove('fx-float', 'fx-pulse', 'fx-slide-lr', 'fx-slide-rl');
+        const anim = document.getElementById('brandAnimSelect').value;
+        if (anim !== 'none') el.classList.add(anim);
+        el.style.transform = `rotate(${state.brandRot}deg) scale(${state.brandScale})`;
+      };
+
+      window.handleBrandImage = function (e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const img = document.getElementById('brandOverlayImg');
+        img.src = URL.createObjectURL(file);
+        img.classList.remove('hidden');
+        if (!state.brandVisible) toggleBrandOverlay();
+      };
+
+      // Built-in Browser & AI Builder
+      window.switchStudioTab = function (tab) {
+        ['cam', 'ticker', 'brand', 'ai'].forEach(t => {
+          document.getElementById('studioTab-' + t).classList.toggle('hidden', t !== tab);
+          const btn = document.getElementById('tabBtn-' + t);
+          btn.className = t === tab
+            ? 'px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer';
+        });
+      };
+
+      window.toggleBrowserPanel = function (forced) {
+        const panel = document.getElementById('browserPanel');
+        const show = typeof forced === 'boolean' ? forced : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !show);
+      };
+
+      window.navigateBrowser = function () {
+        let url = document.getElementById('browserUrlInput').value.trim();
+        if (!url) return;
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        document.getElementById('browserUrlInput').value = url;
+        document.getElementById('browserFrame').src = url;
+      };
+
+      window.injectPreviewIntoBrowser = function () {
+        const html = `<!DOCTYPE html><html lang="ur" dir="rtl"><body style="font-family:sans-serif;padding:20px;background:#0f172a;color:#f8fafc;"><h2>AI لائیو کوڈ پریویو</h2><p>یہاں آپ اپنا بنایا ہوا کوڈ یا کوئز سٹوڈنٹس کو دکھا سکتے ہیں۔</p></body></html>`;
+        document.getElementById('browserFrame').srcdoc = html;
+      };
+
+      window.runAiBuilder = function () {
+        const prompt = document.getElementById('aiPromptInput').value.trim();
+        const box = document.getElementById('aiResponseBox');
+        if (!prompt) return;
+        const codeSnippet = `<!DOCTYPE html><html lang="ur" dir="rtl"><head><meta charset="UTF-8"><style>body{font-family:sans-serif;background:#090d16;color:#fff;padding:24px;text-align:center}.card{max-width:460px;margin:auto;background:#111827;padding:20px;border-radius:16px;border:1px solid #38bdf8}button{background:#0284c7;color:#fff;border:0;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold}</style></head><body><div class="card"><h2>${prompt}</h2><p id="ans">جواب دیکھنے کے لیے بٹن دبائیں</p><button onclick="document.getElementById('ans').innerText='مکمل وضاحت تیار ہے!'">وضاحت دیکھیں</button></div></body></html>`;
+        document.getElementById('browserPanel').classList.remove('hidden');
+        document.getElementById('browserFrame').srcdoc = codeSnippet;
+        box.innerHTML = `<div class="font-bold text-sky-300 mb-1">✅ "${prompt}" کے لیے کوڈ تیار کر کے براؤزر میں لوڈ کر دیا گیا ہے:</div><pre class="text-[11px] bg-black/50 p-2 rounded-lg overflow-x-auto" dir="ltr">${codeSnippet.replace(/</g, '&lt;')}</pre>`;
+      };
+
+      // Students, Groups, Auto-Hide Alert & Voice Command
+      window.applyGroupFilter = function () {
+        state.selectedGroup = document.getElementById('groupFilterSelect').value;
+        renderStudentsPanel();
+      };
+
+      window.addNewStudent = function () {
+        const input = document.getElementById('newStudentNameInput');
+        const name = input.value.trim();
+        if (!name) return;
+        const grp = state.selectedGroup === 'ALL' ? 'Group A' : state.selectedGroup;
+        const st = { id: Date.now(), name, group: grp, micOn: false, camOn: false };
+        state.students.push(st);
+        input.value = '';
+        renderStudentsPanel();
+        triggerStudentStageAlert(st.id, 3);
+      };
+
+      window.toggleStudentMic = function (id, forcedVal) {
+        const st = state.students.find(s => s.id === id);
+        if (!st) return;
+        st.micOn = typeof forcedVal === 'boolean' ? forcedVal : !st.micOn;
+        renderStudentsPanel();
+      };
+
+      window.toggleStudentCam = function (id, forcedVal) {
+        const st = state.students.find(s => s.id === id);
+        if (!st) return;
+        st.camOn = typeof forcedVal === 'boolean' ? forcedVal : !st.camOn;
+        renderStudentsPanel();
+      };
+
+      window.showStageAutoAlert = function (html, seconds = 3) {
+        const alertEl = document.getElementById('stageStudentAutoAlert');
+        if (!alertEl) return;
+        const sec = Math.min(Math.max(Number(seconds) || 3, 2), 5);
+        alertEl.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] sm:max-w-lg rounded-2xl bg-slate-950/95 border border-sky-400/70 px-4 py-2.5 text-xs text-white shadow-2xl cursor-pointer';
+        alertEl.innerHTML = `<div class="flex items-start justify-between gap-3"><div class="flex-1">${html}</div><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 shrink-0">${sec}s • بند کریں</span></div>`;
+        alertEl.classList.remove('hidden');
+        alertEl.onclick = () => hideStageAutoAlert();
+        clearTimeout(state.autoAlertTimer);
+        state.autoAlertTimer = setTimeout(() => hideStageAutoAlert(), sec * 1000);
+      };
+
+      window.hideStageAutoAlert = function () {
+        clearTimeout(state.autoAlertTimer);
+        const alertEl = document.getElementById('stageStudentAutoAlert');
+        if (alertEl) {
+          alertEl.classList.add('hidden');
+          alertEl.innerHTML = '';
+        }
+      };
+
+      window.triggerStudentStageAlert = function (id, seconds = 2) {
+        const st = state.students.find(s => s.id === id);
+        if (!st) return;
+        showStageAutoAlert(`<div class="font-bold text-sky-300">👤 ${st.name} (${st.group})</div><div class="text-slate-200 mt-0.5">مائیک: ${st.micOn ? 'آن ✅' : 'آف'} • کیمرہ: ${st.camOn ? 'آن ✅' : 'آف'}</div>`, seconds);
+      };
+
+      window.showAllStudentsAlert = function () {
+        const list = state.students.map(s => `${s.name} (${s.group.replace('Group ', '')})`).join('، ');
+        showStageAutoAlert(`<div class="font-bold text-emerald-300">📋 کل ${state.students.length} اسٹوڈنٹس</div><div class="text-slate-200 mt-0.5">${list}</div>`, 4);
+      };
+
+      function renderStudentsPanel() {
+        const filtered = state.selectedGroup === 'ALL'
+          ? state.students
+          : state.students.filter(s => s.group === state.selectedGroup);
+
+        document.getElementById('studentCountLabel').textContent = String(filtered.length);
+
+        const activeStrip = document.getElementById('stageActiveStudents');
+        const activeMedia = filtered.filter(s => s.micOn || s.camOn);
+        if (activeMedia.length === 0) {
+          activeStrip.classList.add('hidden');
+          activeStrip.innerHTML = '';
+        } else {
+          activeStrip.classList.remove('hidden');
+          activeStrip.innerHTML = activeMedia.map(st => `
+            <div class="flex items-center gap-1.5 bg-slate-950/90 border border-slate-700 rounded-full px-2.5 py-1 text-[11px] text-white shadow">
+              <span>${st.camOn ? '📷' : '🎙️'}</span>
+              <button type="button" onclick="triggerStudentStageAlert(${st.id}, 2)" class="font-bold hover:text-sky-300 underline decoration-dotted">${st.name}</button>
+              <button type="button" onclick="toggleStudentMic(${st.id}, false); toggleStudentCam(${st.id}, false);" class="text-rose-400 hover:text-rose-200 font-bold">✕</button>
+            </div>
+          `).join('');
+        }
+
+        const quickList = document.getElementById('studentQuickList');
+        quickList.innerHTML = filtered.map(st => `
+          <div class="flex items-center justify-between gap-1 bg-studio-950 border border-slate-800 rounded-xl px-2 py-1.5">
+            <button type="button" onclick="triggerStudentStageAlert(${st.id}, 3)" class="truncate text-right text-slate-200 hover:text-sky-300 font-semibold">${st.name} <span class="text-[10px] text-slate-400">(${st.group.replace('Group ', '')})</span></button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="toggleStudentMic(${st.id})" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.micOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'}">🎙️</button>
+              <button type="button" onclick="toggleStudentCam(${st.id})" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.camOn ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-400'}">📷</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Comments & File Sharing
+      window.sendChatComment = function () {
+        const input = document.getElementById('chatCommentInput');
+        const text = input.value.trim();
+        if (!text) return;
+        state.comments.push({ sender: 'استاد', text, attachment: null });
+        input.value = '';
+        renderComments();
+      };
+
+      window.handleChatAttachment = function (event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        state.comments.push({
+          sender: 'استاد',
+          text: document.getElementById('chatCommentInput').value.trim() || 'فائل شیئر کی گئی:',
+          attachment: { name: file.name, type: file.type, url }
+        });
+        document.getElementById('chatCommentInput').value = '';
+        renderComments();
+        event.target.value = '';
+        showToast('فائل چیٹ میں شیئر کر دی گئی ہے۔');
+      };
+
+      function renderComments() {
+        const feed = document.getElementById('commentsFeed');
+        feed.innerHTML = state.comments.map(c => {
+          let attHtml = '';
+          if (c.attachment) {
+            if (c.attachment.type.startsWith('image/')) {
+              attHtml = `<img src="${c.attachment.url}" alt="${c.attachment.name}" class="mt-1.5 max-h-28 rounded-lg border border-slate-700" />`;
+            } else if (c.attachment.type.startsWith('video/')) {
+              attHtml = `<video src="${c.attachment.url}" controls class="mt-1.5 max-h-28 rounded-lg w-full"></video>`;
+            } else if (c.attachment.type.startsWith('audio/')) {
+              attHtml = `<audio src="${c.attachment.url}" controls class="mt-1.5 w-full h-8"></audio>`;
+            } else {
+              attHtml = `<a href="${c.attachment.url}" download="${c.attachment.name}" class="inline-block mt-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold">⬇️ ${c.attachment.name}</a>`;
+            }
+          }
+          return `<div class="bg-studio-900 border border-slate-800 rounded-xl p-2"><div class="font-bold text-sky-300 text-[11px]">${c.sender}</div><div class="text-slate-100 mt-0.5">${c.text}</div>${attHtml}</div>`;
+        }).join('');
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      // Recording, Export & Share
+      window.startRecording = async function () {
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') return;
+        try {
+          let stream;
+          if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+          } else {
+            stream = canvas.captureStream(30);
+          }
+          state.recordedChunks = [];
+          const recorder = new MediaRecorder(stream);
+          state.mediaRecorder = recorder;
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+          };
+          recorder.onstop = () => {
+            const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            state.recordings.unshift({
+              id: Date.now(),
+              title: 'ریکارڈنگ #' + (state.recordings.length + 1),
+              url,
+              createdAt: new Date().toLocaleTimeString()
+            });
+            document.getElementById('recCountBadge').textContent = String(state.recordings.length);
+            renderRecordingsList();
+            stream.getTracks().forEach(t => t.stop());
+            showToast('ریکارڈنگ محفوظ ہو گئی ہے!');
+          };
+          recorder.start();
+          state.recSeconds = 0;
+          document.getElementById('btnStartRec').disabled = true;
+          document.getElementById('btnStopRec').disabled = false;
+          document.getElementById('btnStopRec').className = 'px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer';
+          const badge = document.getElementById('recTimerBadge');
+          badge.classList.remove('hidden');
+          state.recInterval = setInterval(() => {
+            state.recSeconds++;
+            const m = String(Math.floor(state.recSeconds / 60)).padStart(2, '0');
+            const s = String(state.recSeconds % 60).padStart(2, '0');
+            badge.textContent = `● REC ${m}:${s}`;
+          }, 1000);
+          showToast('ریکارڈنگ شروع ہو گئی ہے۔');
+        } catch (e) {
+          showToast('ریکارڈنگ شروع نہیں ہو سکی۔', '⚠️');
+        }
+      };
+
+      window.stopRecording = function () {
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+          state.mediaRecorder.stop();
+        }
+        clearInterval(state.recInterval);
+        document.getElementById('recTimerBadge').classList.add('hidden');
+        document.getElementById('btnStartRec').disabled = false;
+        document.getElementById('btnStopRec').disabled = true;
+        document.getElementById('btnStopRec').className = 'px-3 py-1.5 rounded-xl bg-rose-600/50 text-rose-200/60 text-xs font-bold transition cursor-pointer';
+      };
+
+      window.openRecordingsModal = function () {
+        renderRecordingsList();
+        document.getElementById('recordingsModal').classList.remove('hidden');
+      };
+
+      window.closeRecordingsModal = function () {
+        document.getElementById('recordingsModal').classList.add('hidden');
+      };
+
+      function renderRecordingsList() {
+        const list = document.getElementById('recordingsList');
+        if (state.recordings.length === 0) {
+          list.innerHTML = '<div class="text-slate-400 text-center py-6">ابھی کوئی ریکارڈنگ محفوظ نہیں ہے۔</div>';
+          return;
+        }
+        list.innerHTML = state.recordings.map(r => `
+          <div class="bg-studio-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between font-bold text-white">
+              <span>${r.title}</span>
+              <span class="text-[11px] text-slate-400">${r.createdAt}</span>
+            </div>
+            <video src="${r.url}" controls class="w-full max-h-40 rounded-lg bg-black"></video>
+            <div class="flex justify-end gap-2">
+              <a href="${r.url}" download="${r.title}.webm" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">⬇️ ڈاؤن لوڈ</a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.shareCurrentVideo = async function () {
+        const latest = state.recordings[0];
+        if (!latest) {
+          openRecordingsModal();
+          return;
+        }
+        try {
+          const res = await fetch(latest.url);
+          const blob = await res.blob();
+          const file = new File([blob], latest.title + '.webm', { type: 'video/webm' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: latest.title, files: [file] });
+            showToast('ریکارڈنگ شیئر کر دی گئی ہے۔');
+            return;
+          }
+        } catch (e) {}
+        openRecordingsModal();
+      };
+
+      window.copyJoinLink = function () {
+        const link = window.location.href.split('#')[0] + '?room=teachstudio-live';
+        const temp = document.createElement('input');
+        temp.value = link;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('کلاس جوائن لنک کاپی ہو گیا ہے!');
+      };
+
+      // Keyboard Shortcuts (1 = Start Rec, 2 = Stop Rec)
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === '1') startRecording();
+        if (e.key === '2') stopRecording();
+      });
+
+      // Drag Helper
+      function enableDrag(targetEl, handleEl) {
+        if (!targetEl || !handleEl) return;
+        let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+        handleEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          const rect = targetEl.getBoundingClientRect();
+          const parentRect = targetEl.parentElement.getBoundingClientRect();
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = rect.left - parentRect.left;
+          origY = rect.top - parentRect.top;
+          targetEl.style.left = origX + 'px';
+          targetEl.style.top = origY + 'px';
+          targetEl.style.right = 'auto';
+          targetEl.style.bottom = 'auto';
+          targetEl.style.transform = 'none';
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          const nextLeft = Math.max(0, origX + dx);
+          const nextTop = Math.max(0, origY + dy);
+          targetEl.style.left = nextLeft + 'px';
+          targetEl.style.top = nextTop + 'px';
+          if (targetEl.id === 'teacherCamBox') {
+            state.camCustomLeft = nextLeft;
+            state.camCustomTop = nextTop;
+          }
+        });
+        window.addEventListener('pointerup', () => { dragging = false; });
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('DOMContentLoaded', () => {
+        resizeCanvas();
+        applyCameraStyles();
+        applyTickerSettings();
+        renderSavedTickersSelect();
+        renderStudentsPanel();
+        renderComments();
+        enableDrag(document.getElementById('mediaLayer'), document.getElementById('mediaDragBar'));
+        enableDrag(document.getElementById('teacherCamBox'), document.getElementById('teacherCamBox'));
+        enableDrag(document.getElementById('brandOverlay'), document.getElementById('brandOverlay'));
+      });
+    })();
+  </script>
+</body>
+</html>
