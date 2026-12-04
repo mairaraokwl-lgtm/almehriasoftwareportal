@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers,
+  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers, ImagePlus, Trash2, GraduationCap,
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 
@@ -10,6 +10,7 @@ export type AdminSettings = {
   password: string;
   hiddenTabs: string[];
   background: string;
+  logo?: string;
 };
 
 export const DEFAULT_ADMIN: AdminSettings = {
@@ -55,6 +56,21 @@ export const BACKGROUNDS: { id: string; label: string; css: string }[] = [
 
 export function backgroundCss(id: string): string {
   return BACKGROUNDS.find((b) => b.id === id)?.css ?? BACKGROUNDS[0].css;
+}
+
+/** Applies the stored logo to the browser tab icon. Call once at app start and after changes. */
+export function applyLogoFavicon(logo?: string) {
+  let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.href = logo || "/vite.svg";
+}
+
+function GraduationCapPlaceholder() {
+  return <GraduationCap className="h-8 w-8 text-amber-300" />;
 }
 
 export function AdminPanel() {
@@ -153,6 +169,64 @@ export function AdminPanel() {
         >
           Lock
         </button>
+      </div>
+
+      {/* Logo upload */}
+      <div className="glass rounded-2xl p-5">
+        <h4 className="flex items-center gap-2 text-lg font-bold text-white">
+          <ImagePlus className="h-5 w-5 text-sky-300" /> Academy Logo
+        </h4>
+        <p className="mt-1 text-xs text-slate-400">
+          Apna logo upload karein — yeh header aur browser tab icon (favicon) dono par lag jayega. PNG/JPG/SVG sab chalta hai.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10">
+            {settings.logo ? (
+              <img src={settings.logo} alt="Academy logo" className="h-full w-full object-contain" />
+            ) : (
+              <GraduationCapPlaceholder />
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-400">
+              <ImagePlus className="h-4 w-4" /> Upload Logo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 2 * 1024 * 1024) {
+                    notify("Logo 2MB se chhota hona chahiye", "error");
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    update({ logo: String(reader.result) });
+                    applyLogoFavicon(String(reader.result));
+                    notify("Logo lag gaya — header aur tab icon dono update ho gaye", "success");
+                  };
+                  reader.readAsDataURL(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {settings.logo && (
+              <button
+                type="button"
+                onClick={() => {
+                  update({ logo: undefined });
+                  applyLogoFavicon(undefined);
+                  notify("Default logo wapas laga diya", "success");
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-300 ring-1 ring-rose-400/30 transition hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-4 w-4" /> Remove Logo
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Background picker */}

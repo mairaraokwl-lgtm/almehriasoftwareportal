@@ -24,7 +24,7 @@ import { JobPortal } from "@/components/JobPortal";
 import { LanguageStudio } from "@/components/LanguageStudio";
 import { AcademyCourses } from "@/components/AcademyCourses";
 import { TeachStudio } from "@/components/TeachStudio";
-import { AdminPanel, loadAdmin, backgroundCss, type AdminSettings } from "@/components/AdminPanel";
+import { AdminPanel, loadAdmin, applyLogoFavicon, backgroundCss, type AdminSettings } from "@/components/AdminPanel";
 
 function AppInner() {
   const { notify } = useToast();
@@ -39,6 +39,10 @@ function AppInner() {
     window.addEventListener("almehria-admin-changed", refresh);
     return () => window.removeEventListener("almehria-admin-changed", refresh);
   }, []);
+
+  useEffect(() => {
+    applyLogoFavicon(admin.logo);
+  }, [admin.logo]);
 
   useEffect(() => {
     if (!admin.hiddenTabs.includes(activeId)) return;
@@ -204,6 +208,9 @@ function AppInner() {
                   </button>
                 ))}
               </div>
+              {admin.logo && (
+                <img src={admin.logo} alt="Academy logo" className="mb-4 h-24 w-24 rounded-3xl object-contain ring-1 ring-white/10 sm:h-28 sm:w-28" />
+              )}
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300">
                 <Zap className="h-3.5 w-3.5 text-sky-400" />
                 {t.badge}
