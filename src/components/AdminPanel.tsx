@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers, ImagePlus, Trash2, GraduationCap,
+  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers, ImagePlus, Trash2, GraduationCap, Newspaper,
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 
@@ -11,12 +11,22 @@ export type AdminSettings = {
   hiddenTabs: string[];
   background: string;
   logo?: string;
+  tickerEnabled?: boolean;
+  tickerSpeed?: number;
+  tickerSize?: number;
+  tickerPosition?: "top" | "bottom";
+  tickerCount?: number;
 };
 
 export const DEFAULT_ADMIN: AdminSettings = {
   password: "7890",
   hiddenTabs: [],
   background: "default",
+  tickerEnabled: true,
+  tickerSpeed: 40,
+  tickerSize: 14,
+  tickerPosition: "top",
+  tickerCount: 1,
 };
 
 export function loadAdmin(): AdminSettings {
@@ -225,6 +235,90 @@ export function AdminPanel() {
                 <Trash2 className="h-4 w-4" /> Remove Logo
               </button>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* News ticker controls */}
+      <div className="glass rounded-2xl p-5">
+        <h4 className="flex items-center gap-2 text-lg font-bold text-white">
+          <Newspaper className="h-5 w-5 text-rose-300" /> News Ticker (92 News)
+        </h4>
+        <p className="mt-1 text-xs text-slate-400">
+          92news.pk se live headlines ticker par chalti hain. Speed, size, jagah (upar/neeche) aur tickers ki taydad yahan control karein.
+        </p>
+        <div className="mt-4 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => update({ tickerEnabled: settings.tickerEnabled === false })}
+              className={`rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${
+                settings.tickerEnabled === false
+                  ? "bg-rose-500/10 text-rose-300 ring-rose-400/30 hover:bg-rose-500/20"
+                  : "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30 hover:bg-emerald-500/20"
+              }`}
+            >
+              {settings.tickerEnabled === false ? <EyeOff className="mr-1.5 inline h-4 w-4" /> : <Eye className="mr-1.5 inline h-4 w-4" />}
+              {settings.tickerEnabled === false ? "Ticker Band Hai — Wapas Layein" : "Ticker Chal Raha Hai — Chhupayein"}
+            </button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-semibold text-slate-300">
+                Speed — {(() => { const s = settings.tickerSpeed ?? 40; return s <= 20 ? "Bohat tez" : s <= 35 ? "Tez" : s <= 55 ? "Normal" : "Aahista"; })()}
+              </label>
+              <input
+                type="range" min={10} max={90} step={5}
+                value={settings.tickerSpeed ?? 40}
+                onChange={(e) => update({ tickerSpeed: Number(e.target.value) })}
+                className="mt-2 w-full accent-sky-400"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-300">Size — {settings.tickerSize ?? 14}px</label>
+              <input
+                type="range" min={12} max={26} step={1}
+                value={settings.tickerSize ?? 14}
+                onChange={(e) => update({ tickerSize: Number(e.target.value) })}
+                className="mt-2 w-full accent-sky-400"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-300">Jagah:</span>
+              {["top", "bottom"].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => update({ tickerPosition: p as "top" | "bottom" })}
+                  className={`rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${
+                    (settings.tickerPosition ?? "top") === p
+                      ? "bg-sky-500/20 text-sky-200 ring-sky-400/40"
+                      : "bg-white/5 text-slate-300 ring-white/10 hover:bg-white/10"
+                  }`}
+                >
+                  {p === "top" ? "Upar (Top)" : "Neeche (Bottom)"}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-300">Tickers:</span>
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => update({ tickerCount: n })}
+                  className={`h-9 w-9 rounded-xl text-sm font-bold ring-1 transition ${
+                    (settings.tickerCount ?? 1) === n
+                      ? "bg-sky-500/20 text-sky-200 ring-sky-400/40"
+                      : "bg-white/5 text-slate-300 ring-white/10 hover:bg-white/10"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

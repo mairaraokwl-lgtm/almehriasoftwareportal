@@ -689,6 +689,38 @@ function renderAdmin() {
     </div>
 
     <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">📰 News Ticker (92 News)</h4>
+      <p class="mt-1 text-xs text-slate-400">92news.pk se live headlines ticker par chalti hain. Speed, size, jagah aur tickers ki taydad control karein.</p>
+      <div class="mt-4 space-y-4">
+        <div>
+          <button onclick="toggleTicker()" class="rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${(a.tickerEnabled===false)?"bg-rose-500/10 text-rose-300 ring-rose-400/30":"bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"}">${(a.tickerEnabled===false)?"🚫 Ticker Band Hai — Wapas Layein":"👁 Ticker Chal Raha Hai — Chhupayein"}</button>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-300">Speed — ${(a.tickerSpeed??40)<=20?"Bohat tez":(a.tickerSpeed??40)<=35?"Tez":(a.tickerSpeed??40)<=55?"Normal":"Aahista"} (${a.tickerSpeed??40}s)</label>
+            <input type="range" min="10" max="90" step="5" value="${a.tickerSpeed??40}" oninput="setTicker('tickerSpeed', this.value)" style="width:100%;accent-color:#38bdf8" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-300">Size — ${a.tickerSize??14}px</label>
+            <input type="range" min="12" max="26" step="1" value="${a.tickerSize??14}" oninput="setTicker('tickerSize', this.value)" style="width:100%;accent-color:#38bdf8" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-300">Jagah:</span>
+            ${[["top","Upar (Top)"],["bottom","Neeche (Bottom)"]].map(([p,l]) => `
+              <button onclick="setTicker('tickerPosition','${p}')" class="rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${(a.tickerPosition??"top")===p?"bg-sky-500/20 text-sky-200 ring-sky-400/40":"bg-white/5 text-slate-300 ring-white/10"}">${l}</button>`).join("")}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-300">Tickers:</span>
+            ${[1,2,3,4].map(n => `
+              <button onclick="setTicker('tickerCount',${n})" class="rounded-xl h-9 w-9 text-sm font-bold ring-1 transition ${(a.tickerCount??1)===n?"bg-sky-500/20 text-sky-200 ring-sky-400/40":"bg-white/5 text-slate-300 ring-white/10"}">${n}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
       <h4 class="flex items-center gap-2 text-lg font-bold text-white">🖼️ Academy Logo</h4>
       <p class="mt-1 text-xs text-slate-400">Apna logo upload karein — yeh header aur browser tab icon (favicon) dono par lag jayega. PNG/JPG/SVG sab chalta hai.</p>
       <div class="mt-4 flex flex-wrap items-center gap-4">
@@ -788,21 +820,57 @@ function applyBg() {
 }
 
 function renderTicker() {
-  const headlines = [
+  const a = adminGet();
+  if (a.tickerEnabled === false) return "";
+  const speed = a.tickerSpeed ?? 40;
+  const size = a.tickerSize ?? 14;
+  const count = a.tickerCount ?? 1;
+  const headlines = store.newsHeadlines || [
     "🎓 AL-MEHRIA Computer Academy — Admission Open! Naye batch har mahine ke pehle haftay mein shuru",
-    "💻 Basic Computer, Graphic Designing, MS Office, Web Development, Video Editing, Freelancing — 8 courses",
-    "🩺 PC Doctor — computer ka masla likhein, official update links foran hasil karein",
-    "🖥️ TeachStudio Pro — online lectures, screen share aur recording ka mukammal studio",
-    "🌤️ Mosam ka poora hal — 7 din ki peshgi khabar apne shehar ki, Urdu mein",
-    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
+    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Makhdumpur Pahoran",
   ];
-  return `
+  const bar = () => `
   <div style="display:flex;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#e11d48,#dc2626,#e11d48);color:#fff;position:relative;z-index:30">
     <span style="flex-shrink:0;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.3);padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em">🔴 Breaking</span>
     <div style="position:relative;flex:1;overflow:hidden;padding:6px 0">
-      <span class="ticker-track urdu-font" style="font-size:14px;font-weight:600">${headlines.join("  ●  ")}</span>
+      <span class="ticker-track urdu-font" style="font-size:${size}px;font-weight:600;animation-duration:${speed}s">${headlines.join("  ●  ")}</span>
     </div>
   </div>`;
+  return Array.from({ length: count }, () => bar()).join("");
+}
+
+async function fetch92News() {
+  const rssUrl = "https://92newshd.tv/feed";
+  const candidates = [
+    `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=12`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(rssUrl)}`,
+  ];
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const text = await res.text();
+      let items = [];
+      if (text.trimStart().startsWith("{")) {
+        const json = JSON.parse(text);
+        items = (json.items || []).map((it) => (it.title || "").trim()).filter(Boolean);
+      } else {
+        items = Array.from(new DOMParser().parseFromString(text, "text/xml").querySelectorAll("item > title"))
+          .map((el) => (el.textContent || "").trim()).filter(Boolean);
+      }
+      if (items.length) return items.slice(0, 12);
+    } catch (e) { /* next candidate */ }
+  }
+  return null;
+}
+
+async function loadNews() {
+  const items = await fetch92News();
+  if (items && items.join("") !== (store.newsHeadlines || []).join("")) {
+    store.newsHeadlines = items;
+    const t = document.querySelector(".ticker-track");
+    if (t) render();
+  }
 }
 
 function render() {
@@ -818,7 +886,7 @@ function render() {
   else content = renderPortal();
 
   document.getElementById("app").innerHTML = `
-    ${renderTicker()}
+    ${(adminGet().tickerPosition ?? "top") === "top" ? renderTicker() : ""}
     <div style="display:flex;justify-content:center;padding-top:1rem;position:relative;z-index:30">
       <button onclick="downloadSite()" style="display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:8px 20px;font-size:12px;font-weight:700;color:#a7f3d0;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.3);cursor:pointer" onmouseover="this.style.background='rgba(16,185,129,.3)';this.style.color='#fff'" onmouseout="this.style.background='rgba(16,185,129,.15)';this.style.color='#a7f3d0'">⬇️ Poori website download karein (index.html) — GitHub Pages par deploy karein</button>
     </div>
@@ -826,6 +894,7 @@ function render() {
     ${store.query.trim() ? "" : renderTabs()}
     <main class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">${content}</main>
     ${renderFooter()}
+    ${(adminGet().tickerPosition ?? "top") === "bottom" ? renderTicker() : ""}
   `;
   applyBg();
   if (store.active === "teach") loadTeachStudio();
@@ -875,6 +944,12 @@ window.savePassword = () => {
   const a = adminGet(); a.password = v; adminSave(a); toast("Password save ho gaya");
 };
 window.resetPassword = () => { const a = adminGet(); a.password = "7890"; adminSave(a); toast("Password 7890 par reset ho gaya"); };
+window.toggleTicker = () => { const a = adminGet(); a.tickerEnabled = a.tickerEnabled === false; adminSave(a); toast(a.tickerEnabled === false ? "Ticker chhupa diya gaya" : "Ticker wapas chalu ho gaya"); };
+window.setTicker = (key, val) => {
+  const a = adminGet();
+  a[key] = key === "tickerSpeed" || key === "tickerSize" || key === "tickerCount" ? Number(val) : val;
+  adminSave(a);
+};
 window.uploadLogo = (input) => {
   const file = input.files && input.files[0];
   if (!file) return;
@@ -913,6 +988,8 @@ window.downloadSite = () => {
 /* Start */
 applyLogoFavicon(adminGet().logo);
 render();
+loadNews();
+setInterval(loadNews, 5 * 60 * 1000);
 </script>
 </body>
 </html>

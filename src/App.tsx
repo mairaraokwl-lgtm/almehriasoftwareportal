@@ -26,6 +26,7 @@ import { LanguageStudio } from "@/components/LanguageStudio";
 import { AcademyCourses } from "@/components/AcademyCourses";
 import { TeachStudio } from "@/components/TeachStudio";
 import { AdminPanel, loadAdmin, applyLogoFavicon, backgroundCss, type AdminSettings } from "@/components/AdminPanel";
+import { fetch92News } from "@/lib/news92";
 
 function AppInner() {
   const { notify } = useToast();
@@ -33,7 +34,18 @@ function AppInner() {
   const [query, setQuery] = useState("");
   const [lang, setLang] = useState<Lang>("en");
   const [admin, setAdmin] = useState<AdminSettings>(() => loadAdmin());
+  const [newsHeadlines, setNewsHeadlines] = useState<string[]>([]);
   const t = translations[lang];
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      fetch92News().then((h) => { if (alive && h.length) setNewsHeadlines(h); });
+    };
+    load();
+    const iv = setInterval(load, 5 * 60 * 1000);
+    return () => { alive = false; clearInterval(iv); };
+  }, []);
 
   useEffect(() => {
     const refresh = () => setAdmin(loadAdmin());
@@ -99,14 +111,33 @@ function AppInner() {
     notify("Poori website index.html ke naam se download ho rahi hai — GitHub Pages par seedha upload kar lein", "success");
   };
 
-  const headlines = [
-    "🎓 AL-MEHRIA Computer Academy — Admission Open! Naye batch har mahine ke pehle haftay mein shuru",
-    "💻 Basic Computer, Graphic Designing, MS Office, Web Development, Video Editing, Freelancing — 8 courses",
-    "🩺 PC Doctor — computer ka masla likhein, official update links foran hasil karein",
-    "🖥️ TeachStudio Pro — online lectures, screen share aur recording ka mukammal studio",
-    "🌤️ Mosam ka poora hal — 7 din ki peshgi khabar apne shehar ki, Urdu mein",
-    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
-  ];
+  const headlines = newsHeadlines;
+
+  const tickerItems = (n: number) => Array.from({ length: n }, (_, i) => headlines.map((h, j) => ({ h, k: `${i}-${j}` }))).flat();
+  const renderTickerBar = () => {
+    if (admin.tickerEnabled === false) return null;
+    const speed = admin.tickerSpeed ?? 40;
+    const size = admin.tickerSize ?? 14;
+    const count = admin.tickerCount ?? 1;
+    const bar = (k: string) => (
+      <div key={k} className="relative z-30 flex items-stretch overflow-hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white">
+        <span className="flex shrink-0 items-center gap-1.5 bg-black/30 px-3 py-1.5 text-xs font-black uppercase tracking-wider sm:px-4">
+          <Radio className="h-3.5 w-3.5 animate-pulse" /> Breaking
+        </span>
+        <div className="relative flex-1 overflow-hidden py-1.5">
+          <span
+            className="ticker-track urdu-font font-semibold"
+            style={{ fontSize: size, animationDuration: `${speed}s` }}
+          >
+            {(headlines.length ? headlines : ["92 News se khabrein load ho rahi hain…"]).join("  ●  ")}
+          </span>
+        </div>
+      </div>
+    );
+    return Array.from({ length: count }, (_, i) => bar(`t-${i}`));
+  };
+  const tickerBlock = renderTickerBar();
+  const tickerTop = (admin.tickerPosition ?? "top") === "top";
 
   const renderTools = () => {
     // Tool-based categories render custom interactive tools
@@ -202,17 +233,7 @@ function AppInner() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden">
-      {/* Breaking news ticker */}
-      <div className="relative z-30 flex items-stretch overflow-hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white">
-        <span className="flex shrink-0 items-center gap-1.5 bg-black/30 px-3 py-1.5 text-xs font-black uppercase tracking-wider sm:px-4">
-          <Radio className="h-3.5 w-3.5 animate-pulse" /> Breaking
-        </span>
-        <div className="relative flex-1 overflow-hidden py-1.5">
-          <span className="ticker-track urdu-font text-sm font-semibold">
-            {headlines.join("  ●  ")}
-          </span>
-        </div>
-      </div>
+      {tickerTop && tickerBlock}
 
       {/* Download site button */}
       <div className="relative z-30 flex justify-center pt-4">
@@ -391,6 +412,8 @@ function AppInner() {
           </main>
         </>
       )}
+
+      {!tickerTop && tickerBlock}
 
       {/* Footer */}
       <footer className="border-t border-white/5 bg-[#050816]/60">
