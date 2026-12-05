@@ -904,6 +904,14 @@ function render() {
 async function loadTeachStudio() {
   const frame = document.getElementById("teachFrame");
   if (!frame) return;
+  const emb = document.getElementById("teachEmbeddedB64");
+  if (emb && emb.textContent && emb.textContent.trim().length > 100) {
+    try {
+      const bytes = Uint8Array.from(atob(emb.textContent.trim()), (c) => c.charCodeAt(0));
+      frame.src = URL.createObjectURL(new Blob([bytes], { type: "text/html" }));
+      return;
+    } catch (e) { /* fallback par jayenge */ }
+  }
   try {
     const res = await fetch("teachstudio.html");
     if (res.ok) { frame.src = "teachstudio.html"; return; }
@@ -973,16 +981,38 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && document.activeElement?.id === "adminPw") adminUnlock();
 });
 
-window.downloadSite = () => {
-  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-  const blob = new Blob([html], { type: "text/html" });
+window.downloadSite = async () => {
+  toast("Website taiyar ho rahi hai — kuch lamay...");
+  let src = "";
+  try {
+    const res = await fetch(location.href, { cache: "no-store" });
+    if (res.ok) src = await res.text();
+  } catch (e) { /* file:// par fetch nahi hota */ }
+  if (!src.includes("renderAcademy")) {
+    src = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  }
+  if (!src.includes("teachEmbeddedB64")) {
+    try {
+      const r = await fetch("teachstudio.html", { cache: "no-store" });
+      if (r.ok) {
+        const buf = new Uint8Array(await r.arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        const b64 = btoa(bin);
+        const tag = "<script type=\"application/octet-stream\" id=\"teachEmbeddedB64\">" + b64 + "</" + "script>\n";
+        const idx = src.lastIndexOf("</body>");
+        if (idx !== -1) src = src.slice(0, idx) + tag + src.slice(idx);
+      }
+    } catch (e) { /* TeachStudio ke baghair hi download — tab phir bhi message dikhayega */ }
+  }
+  const blob = new Blob([src], { type: "text/html;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "index.html";
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast("Poori website index.html ke naam se download ho rahi hai — GitHub Pages par seedha upload kar lein");
+  toast("Poori website index.html ke naam se download ho gayi — GitHub Pages par seedha upload karein");
 };
 
 /* Start */
