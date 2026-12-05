@@ -4,7 +4,7 @@ import {
   Box, Code2, Cpu, ShieldCheck, Usb, Zap, Wrench, KeyRound,
   Package, Bug, EyeOff, Bot, Disc, ScanText, ImagePlus, Mic,
   FileEdit, Video, Keyboard, GraduationCap, Megaphone, School, MonitorPlay, Lock,
-  Film, Newspaper, Briefcase,
+  Film, Newspaper, Briefcase, CloudSun,
 } from "lucide-react";
 
 export type DownloadMirror = {
@@ -912,6 +912,13 @@ export const categories: CategoryDef[] = [
     label: "News",
     icon: Newspaper,
     tagline: "IT · Business · Newspapers — English, Urdu, Hindi, Arabic, Chinese",
+    groups: [],
+  },
+  {
+    id: "weather",
+    label: "Mosam",
+    icon: CloudSun,
+    tagline: "موسم کا حال — 24 گھنٹے اور 7 دن کی مکمل پیشگی خبر اردو میں",
     groups: [],
   },
   {

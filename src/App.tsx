@@ -20,6 +20,7 @@ import { TradingCourses } from "@/components/TradingCourses";
 import { NewsTicker } from "@/components/NewsTicker";
 import { MoviesPortal } from "@/components/MoviesPortal";
 import { OnlineNews } from "@/components/OnlineNews";
+import { Weather } from "@/components/Weather";
 import { JobPortal } from "@/components/JobPortal";
 import { LanguageStudio } from "@/components/LanguageStudio";
 import { AcademyCourses } from "@/components/AcademyCourses";
@@ -101,6 +102,8 @@ function AppInner() {
         return <MoviesPortal />;
       case "online-news":
         return <OnlineNews />;
+      case "weather":
+        return <Weather />;
       case "job-portal":
         return <JobPortal />;
       case "language-studio":

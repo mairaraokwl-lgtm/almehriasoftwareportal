@@ -268,6 +268,7 @@ const BACKGROUNDS = [
 /* Tabs */
 const TABS = [
   { id:"academy", label:"Academy Courses", icon:"🎓" },
+  { id:"mosam", label:"Mosam", icon:"🌤️" },
   { id:"pc-doctor", label:"PC Doctor", icon:"🩺" },
   { id:"teach", label:"TeachStudio", icon:"🖥️" },
   { id:"portal", label:"Software Portal", icon:"📦" },
@@ -314,6 +315,7 @@ function renderHeader() {
               <button onclick="setLang('${id}')" class="rounded-full px-3 py-1 text-xs font-semibold transition ${store.lang===id?"bg-sky-500/30 text-white ring-1 ring-sky-400/40":"text-slate-400 hover:text-white"} ${id==="ur"?"urdu-font":""}">${label}</button>
             `).join("")}
           </div>
+          ${a.logo ? `<img src="${a.logo}" alt="Academy logo" style="margin-bottom:1rem;height:6rem;width:6rem;object-fit:contain;border-radius:1.5rem;box-shadow:0 0 0 1px rgba(255,255,255,.1)" />` : ""}
           <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300">⚡ ${t.badge}</div>
           <h1 class="grad-text text-6xl font-black leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">AL-MEHRIA</h1>
           <h2 class="mt-2 text-3xl font-bold tracking-wide text-white sm:text-4xl md:text-5xl ${store.lang==="ur"?"urdu-font":""}">${t.title2}</h2>
@@ -477,6 +479,139 @@ function renderPcResults(q) {
     </div>`).join("");
 }
 
+/* ---------- Mosam (Weather) ---------- */
+const MOSAM_PLACE = { name: "Makhdumpur Pahoran", lat: 30.87, lon: 73.66 };
+const MOSAM_WMO = {
+  0:["صاف آسمان","☀️"],1:["زیادہ تر صاف","☀️"],2:["جزوی بادل","⛅"],3:["بادل گھرائے","☁️"],
+  45:["دھند","🌫️"],48:["جمی دھند","🌫️"],51:["ہلکی بونداباندی","🌦️"],53:["بونداباندی","🌦️"],55:["شدید بونداباندی","🌧️"],
+  61:["ہلکی بارش","🌦️"],63:["بارش","🌧️"],65:["شدید بارش","🌧️"],66:["جمی ہوئی بارش","🌧️"],67:["شدید جمی بارش","🌧️"],
+  71:["ہلکی برفباری","🌨️"],73:["برفباری","🌨️"],75:["شدید برفباری","❄️"],77:["برف کے دانے","❄️"],
+  80:["بارش کی چیکن","🌦️"],81:["بارش کی چیکن","🌧️"],82:["شدید چیکن","⛈️"],85:["برفباری چیکن","🌨️"],86:["شدید برفباری","❄️"],
+  95:["گرج کے ساتھ طوفان","⛈️"],96:["ژالہ باری طوفان","⛈️"],99:["شدید ژالہ باری","⛈️"]
+};
+const MOSAM_DAYS = ["اتوار","پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ"];
+const mosamWmo = (c) => MOSAM_WMO[c] || ["موسم","🌤️"];
+function mosamHourLabel(iso) {
+  const h = new Date(iso).getHours();
+  const p = h < 12 ? "صبح" : h < 17 ? "دوپہر" : h < 20 ? "شام" : "رات";
+  return `${h % 12 === 0 ? 12 : h % 12} ${p}`;
+}
+function mosamTimeOnly(iso) {
+  const d = new Date(iso); const h = d.getHours(); const m = String(d.getMinutes()).padStart(2,"0");
+  const p = h < 12 ? "صبح" : h < 17 ? "دوپہر" : h < 20 ? "شام" : "رات";
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${p}`;
+}
+async function fetchMosam(place) {
+  store.mosamLoading = true; store.mosamError = ""; render();
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
+      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day` +
+      `&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset` +
+      `&timezone=auto&forecast_days=7`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("bad");
+    const j = await res.json();
+    if (!j?.current || !j?.daily || !j?.hourly) throw new Error("shape");
+    store.mosam = { place, current: j.current, hourly: j.hourly, daily: j.daily };
+  } catch(e) {
+    store.mosamError = "موسم حاصل نہیں ہو سکا — انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";
+  }
+  store.mosamLoading = false; render();
+}
+window.mosamSearch = async () => {
+  const q = (document.getElementById("mosamCity")?.value || "").trim();
+  if (!q) return;
+  store.mosamLoading = true; store.mosamError = ""; render();
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ur&format=json`);
+    const j = await res.json();
+    const hit = j?.results?.[0];
+    if (!hit) { store.mosamLoading = false; store.mosamError = "شہر نہیں ملا — نام دوبارہ لکھ کر کوشش کریں۔"; render(); return; }
+    await fetchMosam({ name: hit.name, lat: hit.latitude, lon: hit.longitude });
+    return;
+  } catch(e) { store.mosamError = "شہر تلاش نہیں ہو سکا — دوبارہ کوشش کریں۔"; store.mosamLoading = false; render(); }
+};
+window.mosamRefresh = () => fetchMosam(store.mosam?.place || MOSAM_PLACE);
+
+function renderMosam() {
+  const d = store.mosam;
+  const place = d?.place || MOSAM_PLACE;
+  const urdu = 'class="urdu-font" style="line-height:2"';
+  if (store.mosamLoading && !d) {
+    return `<div class="glass rounded-2xl p-10 text-center ${urdu}"><p class="text-slate-300">موسم لوڈ ہو رہا ہے…</p></div>`;
+  }
+  if (!d) {
+    return `<div class="space-y-6 fade-up" dir="rtl">
+      <div class="glass-strong rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-white ${urdu}">🌤️ موسم کا حال</h3>
+        <p class="mt-1 text-xs text-slate-400 ${urdu}">کسی بھی شہر کا موجودہ حال، اگلے 24 گھنٹے اور 7 دن کی مکمل پیشگی خبر</p>
+        ${store.mosamError ? `<p class="mt-3 text-sm text-rose-300 ${urdu}">${store.mosamError}</p>` : ""}
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row" dir="rtl">
+          <input id="mosamCity" placeholder="مثلاً: Lahore, Okara, Karachi…" class="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-white placeholder:text-slate-500 outline-none focus:border-sky-400/50 ${urdu}" />
+          <button onclick="mosamSearch()" class="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-400 ${urdu}">تلاش کریں</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  const cur = d.current;
+  const now = Date.now();
+  let idx = 0;
+  for (let i = 0; i < d.hourly.time.length; i++) { if (new Date(d.hourly.time[i]).getTime() >= now - 3600000) { idx = i; break; } }
+  const hours = d.hourly.time.slice(idx, idx + 24).map((t, i) => {
+    const [, ic] = mosamWmo(d.hourly.weather_code[idx + i]);
+    return `<div style="width:76px" class="flex shrink-0 flex-col items-center gap-1.5 rounded-xl bg-white/5 px-2 py-3 ring-1 ring-white/10">
+      <span class="text-[10px] text-slate-400 ${urdu}">${mosamHourLabel(t)}</span><span class="text-xl">${ic}</span>
+      <span class="text-sm font-bold text-white" dir="ltr">${Math.round(d.hourly.temperature_2m[idx + i])}°</span></div>`;
+  }).join("");
+  const days = d.daily.time.map((t, i) => {
+    const [lbl, ic] = mosamWmo(d.daily.weather_code[i]);
+    const day = MOSAM_DAYS[new Date(t + "T12:00:00").getDay()];
+    const pop = d.daily.precipitation_probability_max?.[i] || 0;
+    return `<div class="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 hover:bg-white/10 transition">
+      <span style="width:5rem" class="shrink-0 text-sm font-bold text-white ${urdu}">${day}</span>
+      <span class="text-xl shrink-0">${ic}</span>
+      <span class="hidden flex-1 text-xs text-slate-400 sm:block ${urdu}">${lbl}</span>
+      ${pop ? `<span class="shrink-0 text-xs text-sky-300 ${urdu}">💧 ${pop}%</span>` : ""}
+      <span class="ms-auto flex shrink-0 items-center gap-2 text-sm font-bold" dir="ltr"><span class="text-slate-400">${Math.round(d.daily.temperature_2m_min[i])}°</span><span class="text-white">${Math.round(d.daily.temperature_2m_max[i])}°</span></span>
+    </div>`;
+  }).join("");
+  return `<div class="space-y-6 fade-up" dir="rtl">
+    <div class="glass-strong rounded-2xl p-6">
+      <h3 class="text-xl font-bold text-white ${urdu}">🌤️ موسم کا حال — ${esc(place.name)}</h3>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row" dir="rtl">
+        <input id="mosamCity" placeholder="مثلاً: Lahore, Okara, Karachi…" class="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-white placeholder:text-slate-500 outline-none focus:border-sky-400/50 ${urdu}" />
+        <button onclick="mosamSearch()" class="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-400 ${urdu}">تلاش کریں</button>
+        <button onclick="mosamRefresh()" class="rounded-xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-300 ring-1 ring-white/10 hover:bg-white/10 ${urdu}">🔄 تازہ کریں</button>
+      </div>
+      ${store.mosamError ? `<p class="mt-3 text-sm text-rose-300 ${urdu}">${store.mosamError}</p>` : ""}
+    </div>
+    <div class="glass-strong rounded-3xl bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-6">
+        <div class="flex items-center gap-5">
+          <span style="font-size:5rem">${mosamWmo(cur.weather_code)[1]}</span>
+          <div>
+            <p class="text-6xl font-black text-white" dir="ltr">${Math.round(cur.temperature_2m)}°C</p>
+            <p class="mt-1 text-xl font-bold text-sky-200 ${urdu}">${mosamWmo(cur.weather_code)[0]}</p>
+            <p class="mt-1 text-sm text-slate-400 ${urdu}">📍 ${esc(place.name)}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">🌡️ محسوس ہوتا ہے</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.apparent_temperature)}°C</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">💧 نمی</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.relative_humidity_2m)}%</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">💨 ہوا</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.wind_speed_10m)} km/h</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">🕐 وقت</p><p class="mt-1 text-lg font-bold text-white ${urdu}">${cur.is_day ? "دن" : "رات"}</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-5"><h4 class="text-base font-bold text-white ${urdu}">اگلے 24 گھنٹے</h4><div class="mt-4 flex gap-2 overflow-x-auto pb-2">${hours}</div></div>
+    <div class="glass rounded-2xl p-5"><h4 class="text-base font-bold text-white ${urdu}">7 دن کی پیشگی خبر</h4><div class="mt-4 space-y-2">${days}</div></div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="glass flex items-center gap-3 rounded-2xl p-4"><span class="text-3xl">🌅</span><div><p class="text-xs text-slate-400 ${urdu}">طلوعِ آفتاب</p><p class="text-lg font-bold text-white" dir="ltr">${mosamTimeOnly(d.daily.sunrise[0])}</p></div></div>
+      <div class="glass flex items-center gap-3 rounded-2xl p-4"><span class="text-3xl">🌇</span><div><p class="text-xs text-slate-400 ${urdu}">غروبِ آفتاب</p><p class="text-lg font-bold text-white" dir="ltr">${mosamTimeOnly(d.daily.sunset[0])}</p></div></div>
+    </div>
+  </div>`;
+}
+
 function renderPortal() {
   const q = store.query.trim().toLowerCase();
   let html = "";
@@ -548,6 +683,22 @@ function renderAdmin() {
         <p class="text-sm text-slate-400">Tabs, password aur website ka background yahan control karein.</p>
       </div>
       <button onclick="adminLock()" class="rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-slate-300 ring-1 ring-white/10 hover:bg-white/10">Lock</button>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">🖼️ Academy Logo</h4>
+      <p class="mt-1 text-xs text-slate-400">Apna logo upload karein — yeh header aur browser tab icon (favicon) dono par lag jayega. PNG/JPG/SVG sab chalta hai.</p>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <div class="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10">
+          ${a.logo ? `<img src="${a.logo}" alt="logo" style="height:100%;width:100%;object-fit:contain" />` : `<span class="text-3xl">🎓</span>`}
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-400">🖼️ Upload Logo
+            <input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this)" />
+          </label>
+          ${a.logo ? `<button onclick="removeLogo()" class="rounded-xl bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-300 ring-1 ring-rose-400/30 hover:bg-rose-500/20">🗑️ Remove Logo</button>` : ""}
+        </div>
+      </div>
     </div>
 
     <div class="glass rounded-2xl p-5">
@@ -639,6 +790,7 @@ function render() {
   if (!tabs.find(x => x.id === store.active)) store.active = tabs[0]?.id || "academy";
   let content = "";
   if (store.active === "academy") content = renderAcademy();
+  else if (store.active === "mosam") content = renderMosam();
   else if (store.active === "pc-doctor") content = renderPcDoctor();
   else if (store.active === "teach") content = renderTeach();
   else if (store.active === "admin") content = renderAdmin();
@@ -698,12 +850,31 @@ window.savePassword = () => {
   const a = adminGet(); a.password = v; adminSave(a); toast("Password save ho gaya");
 };
 window.resetPassword = () => { const a = adminGet(); a.password = "7890"; adminSave(a); toast("Password 7890 par reset ho gaya"); };
+window.uploadLogo = (input) => {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { toast("Logo 2MB se chhota hona chahiye"); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const a = adminGet(); a.logo = String(reader.result); adminSave(a);
+    applyLogoFavicon(a.logo);
+    toast("Logo lag gaya — header aur tab icon dono update ho gaye");
+  };
+  reader.readAsDataURL(file);
+};
+window.removeLogo = () => { const a = adminGet(); delete a.logo; adminSave(a); applyLogoFavicon(undefined); toast("Default logo wapas laga diya"); };
+function applyLogoFavicon(logo) {
+  let link = document.querySelector("link[rel='icon']");
+  if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
+  link.href = logo || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E";
+}
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && document.activeElement?.id === "adminPw") adminUnlock();
 });
 
 /* Start */
+applyLogoFavicon(adminGet().logo);
 render();
 </script>
 </body>
