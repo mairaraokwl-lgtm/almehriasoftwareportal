@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Zap, X, ShieldAlert, Github, Heart, Phone, MapPin, User, MessageCircle, Languages, GraduationCap } from "lucide-react";
+import { Search, Zap, X, ShieldAlert, Github, Heart, Phone, MapPin, User, MessageCircle, Languages, GraduationCap, Download, Radio } from "lucide-react";
 import { ACADEMY, WHATSAPP_URL } from "@/data/academy";
 import { translations, LANGUAGES, type Lang } from "@/data/i18n";
 import { categories, type SoftwareItem, type CategoryDef } from "@/data/categories";
@@ -88,6 +88,25 @@ function AppInner() {
     () => visibleCategories.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
     [visibleCategories]
   );
+
+  const downloadSite = () => {
+    const a = document.createElement("a");
+    a.href = "full-site.html";
+    a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    notify("Poori website index.html ke naam se download ho rahi hai — GitHub Pages par seedha upload kar lein", "success");
+  };
+
+  const headlines = [
+    "🎓 AL-MEHRIA Computer Academy — Admission Open! Naye batch har mahine ke pehle haftay mein shuru",
+    "💻 Basic Computer, Graphic Designing, MS Office, Web Development, Video Editing, Freelancing — 8 courses",
+    "🩺 PC Doctor — computer ka masla likhein, official update links foran hasil karein",
+    "🖥️ TeachStudio Pro — online lectures, screen share aur recording ka mukammal studio",
+    "🌤️ Mosam ka poora hal — 7 din ki peshgi khabar apne shehar ki, Urdu mein",
+    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
+  ];
 
   const renderTools = () => {
     // Tool-based categories render custom interactive tools
@@ -183,6 +202,29 @@ function AppInner() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden">
+      {/* Breaking news ticker */}
+      <div className="relative z-30 flex items-stretch overflow-hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white">
+        <span className="flex shrink-0 items-center gap-1.5 bg-black/30 px-3 py-1.5 text-xs font-black uppercase tracking-wider sm:px-4">
+          <Radio className="h-3.5 w-3.5 animate-pulse" /> Breaking
+        </span>
+        <div className="relative flex-1 overflow-hidden py-1.5">
+          <span className="ticker-track urdu-font text-sm font-semibold">
+            {headlines.join("  ●  ")}
+          </span>
+        </div>
+      </div>
+
+      {/* Download site button */}
+      <div className="relative z-30 flex justify-center pt-4">
+        <button
+          onClick={downloadSite}
+          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-5 py-2 text-xs font-bold text-emerald-200 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-500/30 hover:text-white"
+        >
+          <Download className="h-4 w-4" />
+          Poori website download karein (index.html) — GitHub Pages par deploy karein
+        </button>
+      </div>
+
       {/* Background */}
       <div className="pointer-events-none fixed inset-0 -z-10">
         <div className="absolute inset-0" style={{ background: backgroundCss(admin.background) }} />

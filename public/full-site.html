@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AL-MEHRIA Computer Academy — Makhdumpur Pahoran | PC Software Portal</title>
+<meta name="description" content="AL-MEHRIA Computer Academy, Makhdumpur Pahoran — PC software, courses, TeachStudio, Admin Panel & PC Doctor. Instructor: M Kashif Ismail — 0302 7822058." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'] } } } };
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, sans-serif; background: #050816; }
+  .urdu-font { font-family: "Noto Nastaliq Urdu", serif; line-height: 2; }
+  .glass { background: rgba(17,25,53,.55); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.07); }
+  .glass-strong { background: rgba(10,15,36,.78); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.08); }
+  .grad-text { background: linear-gradient(90deg,#fcd34d,#fb7185,#38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeUp .4s ease-out both; }
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:#0a0f24}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#1b2447,#2a3666);border-radius:999px}
+  .tab-scroll::-webkit-scrollbar{display:none}
+  @keyframes tickerScroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+  .ticker-track { display:inline-block; white-space:nowrap; animation: tickerScroll 40s linear infinite; }
+  .ticker-track:hover { animation-play-state: paused; }
+</style>
+</head>
+<body class="min-h-screen text-slate-100">
+<div id="bg" class="fixed inset-0 -z-10"></div>
+<div class="pointer-events-none fixed inset-0 -z-10">
+  <div class="absolute -top-40 -left-40 h-[480px] w-[480px] rounded-full bg-sky-600/20 blur-[120px]"></div>
+  <div class="absolute bottom-0 left-1/3 h-[400px] w-[400px] rounded-full bg-emerald-600/10 blur-[120px]"></div>
+</div>
+
+<div id="app"></div>
+
+<script>
+/* ================= AL-MEHRIA Computer Academy — Standalone Portal ================= */
+const ACADEMY = {
+  name: "AL-MEHRIA Computer Academy",
+  instructor: "M Kashif Ismail",
+  phone: "0302 7822058",
+  phoneIntl: "+923027822058",
+  whatsapp: "923027822058",
+  address: "Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
+};
+const WA = (msg) => "https://wa.me/" + ACADEMY.whatsapp + "?text=" + encodeURIComponent(msg);
+
+/* ---------- Data: software catalog ---------- */
+const CATS = [
+  { id:"browsers", label:"Browsers", icon:"🌐", tagline:"Fast, private & secure web browsers", groups:[
+    { title:"Web Browsers", items:[
+      ["Google Chrome","Fast & secure browser by Google","https://www.google.com/chrome/"],
+      ["Mozilla Firefox","Privacy-focused open source browser","https://www.mozilla.org/firefox/download/"],
+      ["Microsoft Edge","Chromium-based, built for Windows","https://www.microsoft.com/edge/download"],
+      ["Opera GX","Gaming browser with built-in VPN","https://www.opera.com/gx"],
+      ["Brave Browser","Ad blocker + rewards, privacy first","https://brave.com/download/"],
+      ["Vivaldi","Highly customizable power browser","https://vivaldi.com/download/"],
+      ["UC Browser","Fast download manager browser","https://www.ucweb.com/"],
+      ["Chromium","Open-source base of Chrome","https://www.chromium.org/"],
+    ]},
+  ]},
+  { id:"office", label:"Office", icon:"📄", tagline:"Productivity suites for every workflow", groups:[
+    { title:"Microsoft Office", items:[
+      ["MS Office 2016","Cloud integration","https://www.microsoft.com/microsoft-365"],
+      ["MS Office 2019","Popular perpetual release","https://www.microsoft.com/microsoft-365"],
+      ["MS Office 2021","Professional suite","https://www.microsoft.com/microsoft-365"],
+      ["Microsoft 365","Cloud subscription suite","https://www.microsoft.com/microsoft-365"],
+    ]},
+    { title:"Free Alternatives", items:[
+      ["LibreOffice","Free open-source suite","https://www.libreoffice.org/download/"],
+      ["WPS Office","Lightweight & fast","https://www.wps.com/download/"],
+      ["OnlyOffice","Modern collaborative suite","https://www.onlyoffice.com/download-desktop.aspx"],
+      ["FreeOffice","SoftMaker's free suite","https://www.freeoffice.com/download"],
+    ]},
+  ]},
+  { id:"urdu", label:"Urdu Tools", icon:"⌨️", tagline:"InPage & Urdu typing software", groups:[
+    { title:"InPage Versions", items:[
+      ["InPage Latest","InPage Pro — Urdu composing","https://inpage.com/"],
+      ["Urdu Phonetic Keyboard","Google Input Tools","https://www.google.com/inputtools/windows/"],
+      ["Pak Urdu Installer","Complete Urdu pack","http://www.pakurduinstaller.com/"],
+      ["Jameel Noori Nastaleeq","Popular Urdu font","https://urdu.ca/10"],
+    ]},
+  ]},
+  { id:"image", label:"Image & Design", icon:"🎨", tagline:"Photo editing & graphic design", groups:[
+    { title:"Professional Editing", items:[
+      ["Adobe Photoshop","Professional image editor","https://www.adobe.com/products/photoshop.html"],
+      ["GIMP","Free Photoshop alternative","https://www.gimp.org/downloads/"],
+      ["Paint.NET","Simple & powerful editor","https://www.getpaint.net/download.html"],
+      ["Krita","Digital painting software","https://krita.org/download"],
+      ["Photopea","Free online Photoshop","https://www.photopea.com"],
+    ]},
+    { title:"Graphic Design", items:[
+      ["Canva","Easy design tool","https://www.canva.com/"],
+      ["CorelDRAW","Professional vector design","https://www.coreldraw.com/download"],
+      ["Adobe Illustrator","Industry-standard vector editor","https://www.adobe.com/products/illustrator.html"],
+      ["Inkscape","Free vector graphics editor","https://inkscape.org/release"],
+    ]},
+  ]},
+  { id:"pdf", label:"PDF Tools", icon:"🗂️", tagline:"Read, create, edit & convert PDFs", groups:[
+    { title:"PDF Software", items:[
+      ["Adobe Acrobat Reader","Free PDF reader","https://get.adobe.com/reader/"],
+      ["Foxit PDF Reader","Fast PDF reader & editor","https://www.foxit.com/downloads/"],
+      ["Sumatra PDF","Lightweight PDF reader","https://www.sumatrapdfreader.org/download"],
+      ["PDF-XChange Editor","Powerful PDF editor","https://www.pdf-xchange.com/download"],
+    ]},
+  ]},
+  { id:"webdev", label:"Development", icon:"💻", tagline:"Code editors, runtimes & IDEs", groups:[
+    { title:"Code Editors", items:[
+      ["VS Code","Best free code editor","https://code.visualstudio.com/download"],
+      ["Sublime Text","Lightweight editor","https://www.sublimetext.com/download"],
+      ["Notepad++","Fast & light editor","https://notepad-plus-plus.org/downloads/"],
+    ]},
+    { title:"Runtimes & Tools", items:[
+      ["Node.js","JavaScript runtime","https://nodejs.org/download/"],
+      ["Python","Programming language","https://www.python.org/downloads/"],
+      ["Git for Windows","Version control","https://git-scm.com/downloads"],
+      ["XAMPP","Local server environment","https://www.apachefriends.org/download.html"],
+    ]},
+  ]},
+  { id:"drivers", label:"Drivers", icon:"🧩", tagline:"Keep your hardware up to date", groups:[
+    { title:"Graphics Drivers", items:[
+      ["NVIDIA Drivers","Latest GPU drivers","https://www.nvidia.com/download/index.aspx"],
+      ["AMD Radeon Drivers","AMD GPU drivers","https://www.amd.com/en/support"],
+      ["Intel Graphics","Intel GPU drivers","https://www.intel.com/content/www/us/en/download-center/home.html"],
+    ]},
+    { title:"Driver Update Tools", items:[
+      ["Snappy Driver Installer","Best free driver updater","https://sdi-tool.org/download/"],
+      ["Driver Booster","Automatic driver updates","https://www.iobit.com/driver-booster.php"],
+      ["DriverPack Solution","Offline driver pack","https://driverpack.io/download"],
+    ]},
+  ]},
+  { id:"multimedia", label:"Multimedia", icon:"🎬", tagline:"Media players, editors & converters", groups:[
+    { title:"Media Players", items:[
+      ["VLC Media Player","Plays everything","https://www.videolan.org/vlc/"],
+      ["PotPlayer","Feature-rich player","https://potplayer.daum.net/"],
+      ["MPC-HC","Classic lightweight player","https://mpc-hc.org/"],
+    ]},
+    { title:"Audio & Video", items:[
+      ["Audacity","Free audio editor","https://www.audacityteam.org/download/"],
+      ["HandBrake","Video transcoder","https://handbrake.fr/downloads.php"],
+      ["OBS Studio","Screen recording & streaming","https://obsproject.com/download"],
+      ["CapCut","Easy video editing","https://www.capcut.com/"],
+    ]},
+  ]},
+  { id:"compression", label:"Compression", icon:"🗜️", tagline:"File compression & extraction", groups:[
+    { title:"Archivers", items:[
+      ["7-Zip","Best free archiver","https://www.7-zip.org/download.html"],
+      ["WinRAR","Classic RAR archiver","https://www.win-rar.com/download.html"],
+      ["PeaZip","Open-source archiver","https://peazip.github.io/"],
+    ]},
+  ]},
+  { id:"antivirus", label:"Antivirus", icon:"🛡️", tagline:"Protection & malware removal", groups:[
+    { title:"Antivirus & Cleaners", items:[
+      ["Malwarebytes","Malware removal tool","https://www.malwarebytes.com/"],
+      ["Kaspersky Free","Reliable free protection","https://www.kaspersky.com/free-antivirus"],
+      ["Avast Free","Popular free antivirus","https://www.avast.com/free-antivirus-download"],
+      ["Windows Defender","Built into Windows 10/11","https://www.microsoft.com/windows/windows-defender"],
+    ]},
+  ]},
+];
+
+/* ---------- Data: Academy courses ---------- */
+const COURSES = [
+  ["Basic Computer Course","3 Months","Beginner","Windows, typing, internet, email aur MS Office — computer zero se seekhein.",["Windows Basics","MS Word & Excel","Internet & Email","Typing"]],
+  ["Graphic Designing","4 Months","Beginner–Pro","Photoshop, CorelDRAW aur Canva se posters, banners aur visiting cards banwana seekhein.",["Photoshop","CorelDRAW","Logo Design","Flex & Banner"]],
+  ["Urdu Typing & InPage","2 Months","Beginner","InPage mein Urdu composing, newspaper style typesetting aur Urdu fonts ka mukammal course.",["InPage","Urdu Fonts","Composing","Printing"]],
+  ["MS Office Professional","3 Months","Intermediate","Word, Excel formulas, PowerPoint presentations aur data entry jobs ke liye tayyari.",["MS Word","Excel Formulas","PowerPoint","Data Entry"]],
+  ["Web Development","6 Months","Intermediate","HTML, CSS, JavaScript aur modern websites banana — freelancing ka aghaz karain.",["HTML/CSS","JavaScript","Responsive Design","Hosting"]],
+  ["Video Editing","3 Months","Beginner–Pro","YouTube videos, wedding edits aur social media reels professional andaz se banane ka hunar.",["Premiere Pro","CapCut","Color Grading","Reels"]],
+  ["Computer Hardware & Repairing","3 Months","Intermediate","PC assembly, software installation, window loading aur fault fixing practical training.",["PC Assembly","Window Install","Troubleshooting","Drivers"]],
+  ["Freelancing & Online Earning","2 Months","Intermediate","Fiverr, Upwork profile bana kar ghar baithe kamai ka tareeqa seekhein.",["Fiverr","Upwork","Payment Methods","Skills"]],
+];
+
+/* ---------- Data: PC Doctor — missing things fixer ---------- */
+/* Kisi bhi computer ka masla ya naam likhein — matching official update/download links milenge. */
+const PC_FIX_DB = [
+  { keys:["driver","drivers","driver missing","unknown device"], title:"Missing / Outdated Drivers", desc:"Hardware ke drivers nahi mil rahe? Yeh tools poori PC ka scan kar ke sab missing drivers ke official links dete hain.", links:[
+    ["Snappy Driver Installer (Free, Offline)","https://sdi-tool.org/download/"],
+    ["DriverPack Solution (Offline Pack)","https://driverpack.io/download"],
+    ["NVIDIA GPU Drivers","https://www.nvidia.com/download/index.aspx"],
+    ["AMD GPU Drivers","https://www.amd.com/en/support"],
+    ["Intel Drivers & Support Assistant","https://www.intel.com/content/www/us/en/support/detect.html"],
+    ["Realtek Audio Drivers","https://www.realtek.com/Download/List?cate_id=58"],
+  ]},
+  { keys:["windows","window update","windows update","activation","activator","window install"], title:"Windows Updates & Activation", desc:"Windows update nahi ho raha ya activation chahiye? Yeh official sources hain.", links:[
+    ["Windows 11 Download (Official)","https://www.microsoft.com/software-download/windows11"],
+    ["Windows 10 Download (Official)","https://www.microsoft.com/software-download/windows10"],
+    ["Windows Update Troubleshooter","https://support.microsoft.com/en-us/windows/troubleshoot-problems-updating-windows-188c2b0f-10a7-d72f-65b8-32d177eb136c"],
+    ["Microsoft Activation Scripts (MAS)","https://github.com/massgravel/Microsoft-Activation-Scripts"],
+  ]},
+  { keys:["chrome","browser","internet slow","website not opening"], title:"Browser & Internet Issues", desc:"Browser slow, websites nahi khul rahi — latest browsers yahan se update karein.", links:[
+    ["Google Chrome (Latest)","https://www.google.com/chrome/update/"],
+    ["Mozilla Firefox (Latest)","https://www.mozilla.org/firefox/browsers/update/"],
+    ["Microsoft Edge (Latest)","https://www.microsoft.com/edge/download"],
+  ]},
+  { keys:["office","ms office","word","excel","powerpoint"], title:"MS Office Updates", desc:"Word/Excel mein masla? Office ko latest version par update karein.", links:[
+    ["Microsoft 365 (Latest)","https://www.microsoft.com/microsoft-365"],
+    ["Office Update History & Fixes","https://learn.microsoft.com/en-us/officeupdates/update-history-office-2019"],
+    ["LibreOffice (Free Alternative)","https://www.libreoffice.org/download/"],
+  ]},
+  { keys:["virus","malware","slow pc","hang","crash","blue screen","bsod"], title:"Virus, Slow & Crashing PC", desc:"PC slow, hang ya crash ho raha hai — pehle scan, phir repair tools.", links:[
+    ["Malwarebytes (Free Scan)","https://www.malwarebytes.com/"],
+    ["Windows Defender (Built-in)","https://www.microsoft.com/windows/windows-defender"],
+    ["CrystalDiskInfo (Disk Health Check)","https://crystalmark.info/en/software/crystaldiskinfo/"],
+    ["MemTest86 (RAM Test)","https://www.memtest86.com/"],
+  ]},
+  { keys:["printer","print"], title:"Printer Issues", desc:"Printer nahi chal raha — brand ke official driver pages.", links:[
+    ["HP Printer Drivers","https://support.hp.com/drivers"],
+    ["Canon Printer Drivers","https://www.canon.com/support/"],
+    ["Epson Printer Drivers","https://epson.com/Support"],
+  ]},
+  { keys:["wifi","internet","network","lan","ethernet"], title:"WiFi / Network Issues", desc:"Internet ya WiFi masla — network drivers aur utilities.", links:[
+    ["Intel WiFi/LAN Drivers","https://www.intel.com/content/www/us/en/download-center/home.html"],
+    ["Realtek LAN Drivers","https://www.realtek.com/Download"],
+    ["Windows Network Troubleshooter","https://support.microsoft.com/en-us/windows/fix-wi-fi-connection-issues-9424a68f-6d3e-4f3c-8e3d-3f2f6b5a5b3f"],
+  ]},
+  { keys:["sound","audio","speaker","mic","microphone"], title:"Sound / Audio Issues", desc:"Awaaz nahi aa rahi ya mic kaam nahi kar raha.", links:[
+    ["Realtek Audio Drivers","https://www.realtek.com/Download/List?cate_id=58"],
+    ["Windows Sound Troubleshooter","https://support.microsoft.com/en-us/windows/fix-sound-problems-in-windows-73025246-b61c-40fb-671a-2535c7cd56c6"],
+  ]},
+  { keys:["bluetooth"], title:"Bluetooth Issues", desc:"Bluetooth device connect nahi ho rahi.", links:[
+    ["Intel Bluetooth Drivers","https://www.intel.com/content/www/us/en/download-center/home.html"],
+    ["Windows Bluetooth Troubleshooter","https://support.microsoft.com/en-us/windows/fix-bluetooth-problems-4091b7c1-1a5b-4b4b-8f0f-2b6b1f8b1b6b"],
+  ]},
+  { keys:["update","updates","software update"], title:"General Software Updates", desc:"Common software ke latest update pages.", links:[
+    ["Java (Latest)","https://www.java.com/download/"],
+    ["Adobe Reader (Latest)","https://get.adobe.com/reader/"],
+    ["VLC (Latest)","https://www.videolan.org/vlc/"],
+    ["7-Zip (Latest)","https://www.7-zip.org/download.html"],
+  ]},
+];
+
+/* ---------- State ---------- */
+const store = {
+  lang: "en",
+  active: "academy",
+  query: "",
+  admin: null,
+};
+function loadAdmin() {
+  try { return JSON.parse(localStorage.getItem("almehria_admin_v1")) || {}; } catch(e) { return {}; }
+}
+store.admin = loadAdmin();
+const adminGet = () => ({ password: "7890", hiddenTabs: [], background: "default", ...store.admin });
+const adminSave = (s) => { store.admin = s; localStorage.setItem("almehria_admin_v1", JSON.stringify(s)); render(); };
+
+const BACKGROUNDS = [
+  ["default","Default (Dark Navy Glow)","radial-gradient(circle at 20% 20%, #0f1b3d 0%, #050816 55%)"],
+  ["solid-midnight","Solid — Midnight","#050816"],
+  ["solid-ink","Solid — Ink Blue","#0a0f24"],
+  ["solid-charcoal","Solid — Charcoal","#111827"],
+  ["solid-black","Solid — Pure Black","#000000"],
+  ["solid-emerald","Solid — Deep Emerald","#022c22"],
+  ["solid-maroon","Solid — Deep Maroon","#3f0d12"],
+  ["solid-navy","Solid — Royal Navy","#111a3a"],
+  ["grad2","2-Color Gradient (Sky→Indigo)","linear-gradient(135deg, #0284c7, #4f46e5)"],
+  ["grad2-gold","2-Color Gradient (Gold→Rose)","linear-gradient(135deg, #f59e0b, #e11d48)"],
+  ["grad2-emerald","2-Color Gradient (Emerald→Cyan)","linear-gradient(135deg, #059669, #06b6d4)"],
+  ["grad4","4-Color Gradient","linear-gradient(135deg, #0284c7, #7c3aed, #db2777, #ea580c)"],
+  ["grad4-sunset","4-Color Gradient (Sunset)","linear-gradient(135deg, #f97316, #db2777, #7c3aed, #1e1b4b)"],
+  ["grad8","8-Color Gradient","linear-gradient(135deg, #ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899)"],
+  ["grad16","16-Color Gradient","linear-gradient(135deg, #ff0055, #ff7700, #ffdd00, #44ff00, #00ffaa, #00aaff, #4400ff, #cc00ff, #ff0055, #ff7700, #ffdd00, #44ff00, #00ffaa, #00aaff, #4400ff, #cc00ff)"],
+  ["grad32","32-Color Gradient","linear-gradient(135deg, #0ea5e9, #6366f1, #ec4899, #f59e0b, #10b981, #06b6d4, #8b5cf6, #ef4444, #f97316, #eab308, #84cc16, #22c55e, #14b8a6, #06b6d4, #3b82f6, #6366f1, #8b5cf6, #a855f7, #d946ef, #ec4899, #f43f5e, #fb7185, #fda4af, #fdba74, #fcd34d, #a3e635, #86efac, #5eead4, #7dd3fc, #a5b4fc, #c4b5fd, #f0abfc)"],
+];
+
+/* Tabs */
+const TABS = [
+  { id:"academy", label:"Academy Courses", icon:"🎓" },
+  { id:"mosam", label:"Mosam", icon:"🌤️" },
+  { id:"pc-doctor", label:"PC Doctor", icon:"🩺" },
+  { id:"teach", label:"TeachStudio", icon:"🖥️" },
+  { id:"portal", label:"Software Portal", icon:"📦" },
+  { id:"admin", label:"Admin Panel", icon:"🔒" },
+];
+
+/* ---------- i18n ---------- */
+const T = {
+  en: { badge:"Complete PC Software Portal & Computer Academy", title2:"Computer Academy", sub:"All your PC software in one place — browsers, office, drivers, antivirus, dev tools and more. Plus academy courses, TeachStudio classroom & PC Doctor.", search:"Search all software — try 'Chrome', 'Office'...", cat:"categories", soft:"software", whatsapp:"WhatsApp" },
+  ur: { badge:"مکمل پی سی سافٹ ویئر پورٹل اور کمپیوٹر اکیڈمی", title2:"کمپیوٹر اکیڈمی", sub:"آپ کا تمام پی سی سافٹ ویئر ایک جگہ — براؤزرز، آفس، ڈرائیورز، اینٹی وائرس اور بہت کچھ۔ اور اکیڈمی کورسز، ٹیچ اسٹوڈیو اور پی سی ڈاکٹر بھی۔", search:"تمام سافٹ ویئر تلاش کریں...", cat:"اقسام", soft:"سافٹ ویئر", whatsapp:"واٹس ایپ" },
+  ru: { badge:"Mukammal PC Software Portal aur Computer Academy", title2:"Computer Academy", sub:"Aap ka tamaam PC software aik jagah — browsers, office, drivers, antivirus aur bohat kuch. Sath hi academy courses, TeachStudio aur PC Doctor.", search:"Tamam software talash karein...", cat:"categories", soft:"software", whatsapp:"WhatsApp" },
+};
+
+/* ---------- Helpers ---------- */
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+let toastTimer;
+function toast(msg) {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    el.className = "fixed top-4 left-1/2 -translate-x-1/2 z-[10000] max-w-[92vw] rounded-2xl bg-slate-900/95 border border-sky-400/60 px-4 py-2.5 text-sm font-medium text-white shadow-2xl";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.style.display = "none", 2600);
+}
+
+/* ---------- Renderers ---------- */
+function renderHeader() {
+  const t = T[store.lang] || T.en;
+  const a = adminGet();
+  const tabs = TABS.filter(x => !a.hiddenTabs.includes(x.id));
+  return `
+  <header class="relative overflow-hidden">
+    <div class="mx-auto max-w-7xl px-4 pt-8 pb-4 sm:px-6">
+      <div class="glass-strong rounded-3xl px-6 py-8 sm:px-10">
+        <div class="flex flex-col items-center text-center">
+          <div class="mb-5 inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+            <span class="ml-2 text-slate-400 text-xs">🌐</span>
+            ${[["en","English"],["ur","اردو"],["ru","Roman Urdu"]].map(([id,label]) => `
+              <button onclick="setLang('${id}')" class="rounded-full px-3 py-1 text-xs font-semibold transition ${store.lang===id?"bg-sky-500/30 text-white ring-1 ring-sky-400/40":"text-slate-400 hover:text-white"} ${id==="ur"?"urdu-font":""}">${label}</button>
+            `).join("")}
+          </div>
+          ${a.logo ? `<img src="${a.logo}" alt="Academy logo" style="margin-bottom:1rem;height:6rem;width:6rem;object-fit:contain;border-radius:1.5rem;box-shadow:0 0 0 1px rgba(255,255,255,.1)" />` : ""}
+          <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300">⚡ ${t.badge}</div>
+          <h1 class="grad-text text-6xl font-black leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">AL-MEHRIA</h1>
+          <h2 class="mt-2 text-3xl font-bold tracking-wide text-white sm:text-4xl md:text-5xl ${store.lang==="ur"?"urdu-font":""}">${t.title2}</h2>
+          <p class="mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">${t.sub}</p>
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-4 text-sm text-slate-400">
+            <span><b class="text-white">${tabs.length}</b> ${t.cat}</span><span class="h-1 w-1 rounded-full bg-slate-600"></span>
+            <span><b class="text-white">${CATS.reduce((s,c)=>s+c.groups.reduce((x,g)=>x+g.items.length,0),0)}+</b> ${t.soft}</span>
+            <span class="h-1 w-1 rounded-full bg-slate-600"></span><span>Official sources only</span>
+          </div>
+          <div class="mt-6 flex w-full max-w-2xl flex-col items-stretch gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-1.5 text-left text-sm text-slate-200">
+              <span>👤 ${ACADEMY.instructor}</span>
+              <span>📞 <a href="tel:${ACADEMY.phoneIntl}" class="font-bold text-white hover:text-emerald-300">${ACADEMY.phone}</a></span>
+              <span class="flex items-start gap-2">📍 ${ACADEMY.address}</span>
+            </div>
+            <a href="${WA("Assalam-o-Alaikum! Mujhe AL-MEHRIA Computer Academy ke bare mein maloomat chahiye.")}" target="_blank" rel="noopener" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400">💬 ${t.whatsapp}</a>
+          </div>
+          <div class="relative mt-6 w-full max-w-xl">
+            <input value="${esc(store.query)}" oninput="setQuery(this.value)" placeholder="${t.search}" class="w-full rounded-2xl border border-white/10 bg-white/[0.04] py-3.5 pl-12 pr-12 text-sm text-white placeholder:text-slate-500 outline-none transition-all focus:border-sky-400/50" />
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>`;
+}
+
+function renderTabs() {
+  const a = adminGet();
+  const tabs = TABS.filter(x => !a.hiddenTabs.includes(x.id));
+  return `
+  <nav class="sticky top-0 z-40 border-b border-white/5 bg-[#050816]/80 backdrop-blur-xl">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6">
+      <div class="tab-scroll flex gap-1.5 overflow-x-auto py-3" style="scrollbar-width:none">
+        ${tabs.map(x => `
+          <button onclick="setTab('${x.id}')" class="group flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${store.active===x.id?"bg-gradient-to-r from-sky-500/20 to-indigo-500/20 text-white ring-1 ring-sky-400/40":"text-slate-400 hover:bg-white/5 hover:text-white"}">
+            <span>${x.icon}</span> ${x.label}
+          </button>`).join("")}
+      </div>
+    </div>
+  </nav>`;
+}
+
+function renderAcademy() {
+  return `
+  <div class="space-y-8 fade-up">
+    <div class="glass-strong relative overflow-hidden rounded-3xl p-6 sm:p-10">
+      <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+        <div class="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-amber-400/20 to-rose-500/20 ring-1 ring-amber-400/30 text-4xl">🎓</div>
+        <div class="min-w-0 flex-1">
+          <h2 class="text-2xl font-extrabold text-white sm:text-3xl">${ACADEMY.name}</h2>
+          <p class="mt-1 text-sm text-slate-300 sm:text-base">${ACADEMY.address} — computer courses jo aapko job aur freelancing ke liye tayyar banate hain.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="tel:${ACADEMY.phoneIntl}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-400">📞 ${ACADEMY.phone}</a>
+            <a href="${WA("Assalam-o-Alaikum!")}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-[#25D366]/90 px-4 py-2.5 text-sm font-bold text-[#052e16] hover:bg-[#25D366]">💬 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="glass rounded-2xl p-5 flex items-center gap-3">
+        <div class="grid h-11 w-11 place-items-center rounded-xl bg-sky-500/15 ring-1 ring-sky-400/30">👤</div>
+        <div><p class="text-xs uppercase tracking-wider text-slate-400">Instructor</p><p class="font-bold text-white">${ACADEMY.instructor}</p></div>
+      </div>
+      <div class="glass rounded-2xl p-5 flex items-center gap-3">
+        <div class="grid h-11 w-11 place-items-center rounded-xl bg-rose-500/15 ring-1 ring-rose-400/30">📍</div>
+        <div class="min-w-0"><p class="text-xs uppercase tracking-wider text-slate-400">Location</p><p class="text-sm font-semibold text-white">${ACADEMY.address}</p></div>
+      </div>
+    </div>
+    <div>
+      <div class="mb-5 flex items-center justify-between">
+        <h3 class="flex items-center gap-2 text-xl font-bold text-white">🎓 Available Courses</h3>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">✓ Admission Open</span>
+      </div>
+      <div class="space-y-3">
+        ${COURSES.map(([name,dur,level,desc,topics],i) => `
+          <details class="glass overflow-hidden rounded-2xl" ${i===0?"open":""}>
+            <summary class="flex cursor-pointer items-center gap-4 p-5 hover:bg-white/[0.03] list-none">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-bold text-white">${name}</h4>
+                  <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${level==="Beginner"?"bg-emerald-500/15 text-emerald-300 ring-emerald-400/30":level==="Intermediate"?"bg-amber-500/15 text-amber-300 ring-amber-400/30":"bg-sky-500/15 text-sky-300 ring-sky-400/30"}">${level}</span>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-400">⏱ Duration: ${dur}</p>
+              </div>
+              <span class="text-slate-400">▾</span>
+            </summary>
+            <div class="border-t border-white/5 px-5 py-4">
+              <p class="text-sm text-slate-300">${desc}</p>
+              <div class="mt-3 flex flex-wrap gap-2">${topics.map(tp=>`<span class="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-300">⭐ ${tp}</span>`).join("")}</div>
+              <a href="${WA('Assalam-o-Alaikum! Mujhe "'+name+'" course mein admission chahiye.')}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-sky-500/15 px-4 py-2 text-sm font-semibold text-sky-300 ring-1 ring-sky-400/30 hover:bg-sky-500/25">💬 Is course ke liye rabta karein</a>
+            </div>
+          </details>`).join("")}
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-6">
+      <h3 class="text-lg font-bold text-white">✅ Admission Information</h3>
+      <ul class="mt-4 space-y-2.5">
+        ${["Admission har waqt khula hai — naye batch har mahine ke pehle haftay mein shuru hote hain.","Ladkiyon aur bhai-behen ke liye khaas rahmi — timing apni marzi ke mutabiq.","Course certificate mukammal karne par diya jata hai.","Computer lab fully practical hai — har student ke paas apna computer hota hai."].map(x=>`<li class="flex items-start gap-2.5 text-sm text-slate-300"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"></span>${x}</li>`).join("")}
+      </ul>
+    </div>
+  </div>`;
+}
+
+function renderPcDoctor() {
+  return `
+  <div class="space-y-6 fade-up">
+    <div class="glass-strong rounded-2xl p-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-400/30 text-2xl">🩺</div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-xl font-bold text-white">PC Doctor — Missing Cheezain Dhoondein</h3>
+          <p class="text-sm text-slate-400">Apne computer ka naam ya masla likhein (e.g. "HP laptop drivers missing", "WiFi nahi chal raha", "Windows update nahi ho raha", "printer nahi chal raha") — us masle ke official update aur download links foran mil jayenge.</p>
+        </div>
+      </div>
+      <div class="relative mt-5">
+        <input id="pcDoctorInput" value="${esc(store.pcq||"")}" oninput="onPcSearch(this.value)" placeholder="Computer ka naam ya masla likhein — jaise 'Dell drivers' ya 'sound nahi aa raha'..." class="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400/50" />
+        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🩺</span>
+      </div>
+    </div>
+    <div id="pcDoctorResults">${renderPcResults(store.pcq)}</div>
+  </div>`;
+}
+
+function renderPcResults(q) {
+  const query = (q||"").trim().toLowerCase();
+  if (!query) {
+    return `<div class="glass rounded-2xl p-8 text-center text-slate-400 text-sm">Upar likhna shuru karein — jaise <b class="text-slate-200">"HP drivers"</b>, <b class="text-slate-200">"Windows update"</b>, <b class="text-slate-200">"virus"</b>, <b class="text-slate-200">"printer"</b> — aur foran official links hasil karein.</div>`;
+  }
+  const words = query.split(/\s+/);
+  const scored = PC_FIX_DB.map(sec => {
+    let score = 0;
+    for (const w of words) {
+      if (sec.keys.some(k => k.includes(w) || w.includes(k))) score += 3;
+      if (sec.title.toLowerCase().includes(w)) score += 2;
+    }
+    return { sec, score };
+  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score);
+  if (!scored.length) {
+    return `<div class="glass rounded-2xl p-8 text-center">
+      <p class="text-slate-300 text-sm mb-4">Is masle ke liye tayyar section nahi mila — lekin yeh general tools zaroor madad karenge:</p>
+      <div class="grid gap-3 sm:grid-cols-2 text-left">
+        <a href="https://sdi-tool.org/download/" target="_blank" rel="noopener" class="glass rounded-xl p-4 hover:bg-white/5"><b class="text-white">Snappy Driver Installer</b><br/><span class="text-xs text-slate-400">Sab missing drivers ka offline scan + install</span></a>
+        <a href="https://www.malwarebytes.com/" target="_blank" rel="noopener" class="glass rounded-xl p-4 hover:bg-white/5"><b class="text-white">Malwarebytes</b><br/><span class="text-xs text-slate-400">Virus / malware ki mukammal safai</span></a>
+        <a href="https://support.microsoft.com/" target="_blank" rel="noopener" class="glass rounded-xl p-4 hover:bg-white/5"><b class="text-white">Microsoft Support</b><br/><span class="text-xs text-slate-400">Windows ke har masle ka official hal</span></a>
+        <a href="${WA("Assalam-o-Alaikum! Mere computer mein masla hai: "+q)}" target="_blank" rel="noopener" class="glass rounded-xl p-4 hover:bg-white/5"><b class="text-white">WhatsApp Madad</b><br/><span class="text-xs text-slate-400">Instructor se apne masle ka hal poochein</span></a>
+      </div>
+    </div>`;
+  }
+  return scored.map(({sec}) => `
+    <div class="glass rounded-2xl p-5 fade-up">
+      <h4 class="text-lg font-bold text-white">${sec.title}</h4>
+      <p class="mt-1 text-sm text-slate-400">${sec.desc}</p>
+      <div class="mt-4 space-y-2">
+        ${sec.links.map(([label,url]) => `
+          <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-slate-200 ring-1 ring-white/10 transition hover:bg-sky-500/10 hover:ring-sky-400/40">
+            <span>🔗 ${label}</span>
+            <span class="text-xs font-semibold text-sky-300 shrink-0">Open →</span>
+          </a>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
+/* ---------- Mosam (Weather) ---------- */
+const MOSAM_PLACE = { name: "Makhdumpur Pahoran", lat: 30.87, lon: 73.66 };
+const MOSAM_WMO = {
+  0:["صاف آسمان","☀️"],1:["زیادہ تر صاف","☀️"],2:["جزوی بادل","⛅"],3:["بادل گھرائے","☁️"],
+  45:["دھند","🌫️"],48:["جمی دھند","🌫️"],51:["ہلکی بونداباندی","🌦️"],53:["بونداباندی","🌦️"],55:["شدید بونداباندی","🌧️"],
+  61:["ہلکی بارش","🌦️"],63:["بارش","🌧️"],65:["شدید بارش","🌧️"],66:["جمی ہوئی بارش","🌧️"],67:["شدید جمی بارش","🌧️"],
+  71:["ہلکی برفباری","🌨️"],73:["برفباری","🌨️"],75:["شدید برفباری","❄️"],77:["برف کے دانے","❄️"],
+  80:["بارش کی چیکن","🌦️"],81:["بارش کی چیکن","🌧️"],82:["شدید چیکن","⛈️"],85:["برفباری چیکن","🌨️"],86:["شدید برفباری","❄️"],
+  95:["گرج کے ساتھ طوفان","⛈️"],96:["ژالہ باری طوفان","⛈️"],99:["شدید ژالہ باری","⛈️"]
+};
+const MOSAM_DAYS = ["اتوار","پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ"];
+const mosamWmo = (c) => MOSAM_WMO[c] || ["موسم","🌤️"];
+function mosamHourLabel(iso) {
+  const h = new Date(iso).getHours();
+  const p = h < 12 ? "صبح" : h < 17 ? "دوپہر" : h < 20 ? "شام" : "رات";
+  return `${h % 12 === 0 ? 12 : h % 12} ${p}`;
+}
+function mosamTimeOnly(iso) {
+  const d = new Date(iso); const h = d.getHours(); const m = String(d.getMinutes()).padStart(2,"0");
+  const p = h < 12 ? "صبح" : h < 17 ? "دوپہر" : h < 20 ? "شام" : "رات";
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${p}`;
+}
+async function fetchMosam(place) {
+  store.mosamLoading = true; store.mosamError = ""; render();
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
+      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day` +
+      `&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset` +
+      `&timezone=auto&forecast_days=7`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("bad");
+    const j = await res.json();
+    if (!j?.current || !j?.daily || !j?.hourly) throw new Error("shape");
+    store.mosam = { place, current: j.current, hourly: j.hourly, daily: j.daily };
+  } catch(e) {
+    store.mosamError = "موسم حاصل نہیں ہو سکا — انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";
+  }
+  store.mosamLoading = false; render();
+}
+window.mosamSearch = async () => {
+  const q = (document.getElementById("mosamCity")?.value || "").trim();
+  if (!q) return;
+  store.mosamLoading = true; store.mosamError = ""; render();
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ur&format=json`);
+    const j = await res.json();
+    const hit = j?.results?.[0];
+    if (!hit) { store.mosamLoading = false; store.mosamError = "شہر نہیں ملا — نام دوبارہ لکھ کر کوشش کریں۔"; render(); return; }
+    await fetchMosam({ name: hit.name, lat: hit.latitude, lon: hit.longitude });
+    return;
+  } catch(e) { store.mosamError = "شہر تلاش نہیں ہو سکا — دوبارہ کوشش کریں۔"; store.mosamLoading = false; render(); }
+};
+window.mosamRefresh = () => fetchMosam(store.mosam?.place || MOSAM_PLACE);
+
+function renderMosam() {
+  const d = store.mosam;
+  const place = d?.place || MOSAM_PLACE;
+  const urdu = 'class="urdu-font" style="line-height:2"';
+  if (store.mosamLoading && !d) {
+    return `<div class="glass rounded-2xl p-10 text-center ${urdu}"><p class="text-slate-300">موسم لوڈ ہو رہا ہے…</p></div>`;
+  }
+  if (!d) {
+    return `<div class="space-y-6 fade-up" dir="rtl">
+      <div class="glass-strong rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-white ${urdu}">🌤️ موسم کا حال</h3>
+        <p class="mt-1 text-xs text-slate-400 ${urdu}">کسی بھی شہر کا موجودہ حال، اگلے 24 گھنٹے اور 7 دن کی مکمل پیشگی خبر</p>
+        ${store.mosamError ? `<p class="mt-3 text-sm text-rose-300 ${urdu}">${store.mosamError}</p>` : ""}
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row" dir="rtl">
+          <input id="mosamCity" placeholder="مثلاً: Lahore, Okara, Karachi…" class="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-white placeholder:text-slate-500 outline-none focus:border-sky-400/50 ${urdu}" />
+          <button onclick="mosamSearch()" class="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-400 ${urdu}">تلاش کریں</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  const cur = d.current;
+  const now = Date.now();
+  let idx = 0;
+  for (let i = 0; i < d.hourly.time.length; i++) { if (new Date(d.hourly.time[i]).getTime() >= now - 3600000) { idx = i; break; } }
+  const hours = d.hourly.time.slice(idx, idx + 24).map((t, i) => {
+    const [, ic] = mosamWmo(d.hourly.weather_code[idx + i]);
+    return `<div style="width:76px" class="flex shrink-0 flex-col items-center gap-1.5 rounded-xl bg-white/5 px-2 py-3 ring-1 ring-white/10">
+      <span class="text-[10px] text-slate-400 ${urdu}">${mosamHourLabel(t)}</span><span class="text-xl">${ic}</span>
+      <span class="text-sm font-bold text-white" dir="ltr">${Math.round(d.hourly.temperature_2m[idx + i])}°</span></div>`;
+  }).join("");
+  const days = d.daily.time.map((t, i) => {
+    const [lbl, ic] = mosamWmo(d.daily.weather_code[i]);
+    const day = MOSAM_DAYS[new Date(t + "T12:00:00").getDay()];
+    const pop = d.daily.precipitation_probability_max?.[i] || 0;
+    return `<div class="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 hover:bg-white/10 transition">
+      <span style="width:5rem" class="shrink-0 text-sm font-bold text-white ${urdu}">${day}</span>
+      <span class="text-xl shrink-0">${ic}</span>
+      <span class="hidden flex-1 text-xs text-slate-400 sm:block ${urdu}">${lbl}</span>
+      ${pop ? `<span class="shrink-0 text-xs text-sky-300 ${urdu}">💧 ${pop}%</span>` : ""}
+      <span class="ms-auto flex shrink-0 items-center gap-2 text-sm font-bold" dir="ltr"><span class="text-slate-400">${Math.round(d.daily.temperature_2m_min[i])}°</span><span class="text-white">${Math.round(d.daily.temperature_2m_max[i])}°</span></span>
+    </div>`;
+  }).join("");
+  return `<div class="space-y-6 fade-up" dir="rtl">
+    <div class="glass-strong rounded-2xl p-6">
+      <h3 class="text-xl font-bold text-white ${urdu}">🌤️ موسم کا حال — ${esc(place.name)}</h3>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row" dir="rtl">
+        <input id="mosamCity" placeholder="مثلاً: Lahore, Okara, Karachi…" class="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-white placeholder:text-slate-500 outline-none focus:border-sky-400/50 ${urdu}" />
+        <button onclick="mosamSearch()" class="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-400 ${urdu}">تلاش کریں</button>
+        <button onclick="mosamRefresh()" class="rounded-xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-300 ring-1 ring-white/10 hover:bg-white/10 ${urdu}">🔄 تازہ کریں</button>
+      </div>
+      ${store.mosamError ? `<p class="mt-3 text-sm text-rose-300 ${urdu}">${store.mosamError}</p>` : ""}
+    </div>
+    <div class="glass-strong rounded-3xl bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-6">
+        <div class="flex items-center gap-5">
+          <span style="font-size:5rem">${mosamWmo(cur.weather_code)[1]}</span>
+          <div>
+            <p class="text-6xl font-black text-white" dir="ltr">${Math.round(cur.temperature_2m)}°C</p>
+            <p class="mt-1 text-xl font-bold text-sky-200 ${urdu}">${mosamWmo(cur.weather_code)[0]}</p>
+            <p class="mt-1 text-sm text-slate-400 ${urdu}">📍 ${esc(place.name)}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">🌡️ محسوس ہوتا ہے</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.apparent_temperature)}°C</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">💧 نمی</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.relative_humidity_2m)}%</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">💨 ہوا</p><p class="mt-1 text-lg font-bold text-white" dir="ltr">${Math.round(cur.wind_speed_10m)} km/h</p></div>
+          <div class="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><p class="text-xs text-slate-400 ${urdu}">🕐 وقت</p><p class="mt-1 text-lg font-bold text-white ${urdu}">${cur.is_day ? "دن" : "رات"}</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-5"><h4 class="text-base font-bold text-white ${urdu}">اگلے 24 گھنٹے</h4><div class="mt-4 flex gap-2 overflow-x-auto pb-2">${hours}</div></div>
+    <div class="glass rounded-2xl p-5"><h4 class="text-base font-bold text-white ${urdu}">7 دن کی پیشگی خبر</h4><div class="mt-4 space-y-2">${days}</div></div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="glass flex items-center gap-3 rounded-2xl p-4"><span class="text-3xl">🌅</span><div><p class="text-xs text-slate-400 ${urdu}">طلوعِ آفتاب</p><p class="text-lg font-bold text-white" dir="ltr">${mosamTimeOnly(d.daily.sunrise[0])}</p></div></div>
+      <div class="glass flex items-center gap-3 rounded-2xl p-4"><span class="text-3xl">🌇</span><div><p class="text-xs text-slate-400 ${urdu}">غروبِ آفتاب</p><p class="text-lg font-bold text-white" dir="ltr">${mosamTimeOnly(d.daily.sunset[0])}</p></div></div>
+    </div>
+  </div>`;
+}
+
+function renderPortal() {
+  const q = store.query.trim().toLowerCase();
+  let html = "";
+  if (q) {
+    const results = [];
+    for (const cat of CATS) {
+      const matches = [];
+      for (const g of cat.groups) for (const it of g.items) {
+        if (it[0].toLowerCase().includes(q) || it[1].toLowerCase().includes(q) || cat.label.toLowerCase().includes(q)) matches.push(it);
+      }
+      if (matches.length) results.push([cat, matches]);
+    }
+    html = results.length
+      ? results.map(([cat,items]) => groupHtml(cat.label + " — search", items)).join("")
+      : `<div class="glass rounded-2xl p-12 text-center text-slate-400">Koi software match nahi hua. Koi aur lafz azmain.</div>`;
+  } else {
+    html = CATS.map(cat => {
+      const a = adminGet();
+      const hidden = a.hiddenSections?.includes?.(cat.id);
+      if (hidden) return "";
+      return `<div class="mb-8">
+        <h3 class="mb-3 flex items-center gap-2 text-xl font-bold text-white">${cat.icon} ${cat.label} <span class="text-xs font-normal text-slate-500">${cat.tagline}</span></h3>
+        ${cat.groups.map(g => groupHtml(g.title, g.items)).join("")}
+      </div>`;
+    }).join("");
+  }
+  return `<div class="fade-up">${html}</div>`;
+}
+
+function groupHtml(title, items) {
+  return `
+  <div class="glass rounded-2xl p-5 mb-4">
+    <h4 class="mb-3 text-sm font-bold uppercase tracking-wider text-slate-400">${title}</h4>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      ${items.map(([name,desc,url]) => `
+        <a href="${url}" target="_blank" rel="noopener" class="group rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/10 transition hover:bg-sky-500/10 hover:ring-sky-400/40">
+          <div class="flex items-center justify-between">
+            <b class="text-sm text-white group-hover:text-sky-300">${name}</b>
+            <span class="text-xs text-sky-400 opacity-0 group-hover:opacity-100 transition">Open →</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-400">${desc}</p>
+        </a>`).join("")}
+    </div>
+  </div>`;
+}
+
+function renderAdmin() {
+  const a = adminGet();
+  if (store.adminUnlocked !== true) {
+    return `
+    <div class="mx-auto max-w-md fade-up">
+      <div class="glass-strong rounded-3xl p-8 text-center">
+        <div class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-sky-500/15 ring-1 ring-sky-400/30 text-3xl">🔒</div>
+        <h3 class="text-xl font-bold text-white">Admin Panel</h3>
+        <p class="mt-1 text-sm text-slate-400">Password daal kar andar dakhil huein.</p>
+        <div class="relative mt-6">
+          <input id="adminPw" type="password" placeholder="Password" dir="ltr" class="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-3.5 pl-4 pr-12 text-center text-lg font-bold tracking-widest text-white outline-none focus:border-sky-400/50" />
+        </div>
+        <button onclick="adminUnlock()" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 px-6 py-3 font-bold text-white hover:from-sky-400 hover:to-indigo-400">🔓 Unlock</button>
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="space-y-6 fade-up">
+    <div class="glass-strong flex flex-wrap items-center gap-3 rounded-2xl p-5">
+      <div class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-400/30 text-2xl">🛡️</div>
+      <div class="min-w-0 flex-1">
+        <h3 class="text-xl font-bold text-white">Admin Dashboard</h3>
+        <p class="text-sm text-slate-400">Tabs, password aur website ka background yahan control karein.</p>
+      </div>
+      <button onclick="adminLock()" class="rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-slate-300 ring-1 ring-white/10 hover:bg-white/10">Lock</button>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">🖼️ Academy Logo</h4>
+      <p class="mt-1 text-xs text-slate-400">Apna logo upload karein — yeh header aur browser tab icon (favicon) dono par lag jayega. PNG/JPG/SVG sab chalta hai.</p>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <div class="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10">
+          ${a.logo ? `<img src="${a.logo}" alt="logo" style="height:100%;width:100%;object-fit:contain" />` : `<span class="text-3xl">🎓</span>`}
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-400">🖼️ Upload Logo
+            <input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this)" />
+          </label>
+          ${a.logo ? `<button onclick="removeLogo()" class="rounded-xl bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-300 ring-1 ring-rose-400/30 hover:bg-rose-500/20">🗑️ Remove Logo</button>` : ""}
+        </div>
+      </div>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">🎨 Website Background</h4>
+      <p class="mt-1 text-xs text-slate-400">Solid colors aur 2/4/8/16/32-color gradients — site ka poora background foran badal jayega.</p>
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        ${BACKGROUNDS.map(([id,label,css]) => `
+          <button onclick="setBg('${id}')" class="relative h-20 overflow-hidden rounded-xl ring-2 transition ${a.background===id?"ring-emerald-400":"ring-white/10 hover:ring-white/30"}" style="background:${css}">
+            <span class="absolute inset-x-0 bottom-0 bg-black/60 px-1.5 py-1 text-[10px] font-semibold text-white">${label}</span>
+            ${a.background===id?'<span class="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-emerald-500 text-white text-xs">✓</span>':""}
+          </button>`).join("")}
+      </div>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">📑 Tabs — Show / Hide</h4>
+      <p class="mt-1 text-xs text-slate-400">Click karke tab chhupayein ya wapas layein.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        ${TABS.map(x => {
+          const hidden = a.hiddenTabs.includes(x.id);
+          return `<button onclick="toggleTab('${x.id}')" class="rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${hidden?"bg-rose-500/10 text-rose-300 ring-rose-400/30":"bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"}">${hidden?"🚫":"👁"} ${x.label}</button>`;
+        }).join("")}
+      </div>
+      <p class="mt-3 text-xs text-slate-500">Sabz = visible · Surkh = hidden. Abhi ${TABS.length - a.hiddenTabs.length} of ${TABS.length} tabs nazar aa rahe hain.</p>
+      <h4 class="mt-6 flex items-center gap-2 text-lg font-bold text-white">📦 Software Sections — Show / Hide</h4>
+      <div class="mt-4 flex flex-wrap gap-2">
+        ${CATS.map(c => {
+          const hidden = (a.hiddenSections||[]).includes(c.id);
+          return `<button onclick="toggleSection('${c.id}')" class="rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${hidden?"bg-rose-500/10 text-rose-300 ring-rose-400/30":"bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"}">${hidden?"🚫":"👁"} ${c.label}</button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="glass rounded-2xl p-5">
+      <h4 class="flex items-center gap-2 text-lg font-bold text-white">🔑 Change Password</h4>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+        <input id="adminNewPw" type="text" dir="ltr" maxLength="20" value="${esc(a.password)}" placeholder="Naya password" class="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-white outline-none focus:border-sky-400/50" />
+        <button onclick="savePassword()" class="rounded-xl bg-emerald-500 px-5 py-2.5 font-bold text-white hover:bg-emerald-400">Save Password</button>
+        <button onclick="resetPassword()" class="rounded-xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-300 ring-1 ring-white/10 hover:bg-white/10">↺ Reset (7890)</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTeach() {
+  return `
+  <div class="space-y-4 fade-up">
+    <div class="glass-strong flex flex-wrap items-center gap-3 rounded-2xl p-4">
+      <div class="grid h-11 w-11 place-items-center rounded-xl bg-sky-500/15 ring-1 ring-sky-400/30 text-xl">🖥️</div>
+      <div class="min-w-0 flex-1">
+        <h3 class="font-bold text-white">TeachStudio Pro — Online Class Room</h3>
+        <p class="text-xs text-slate-400">Lecture record karein, screen share karein, students add karein, live chat aur news ticker — sab kuch aik jagah.</p>
+      </div>
+    </div>
+    <div class="glass overflow-hidden rounded-3xl p-1.5">
+      <iframe id="teachFrame" style="height:calc(100vh - 170px);min-height:600px;width:100%;border:0;border-radius:16px;background:#070b14" allow="camera; microphone; display-capture; fullscreen; autoplay" srcdoc=''></iframe>
+    </div>
+  </div>`;
+}
+
+/* TeachStudio HTML ko inline iframe srcdoc ke zariye load karenge (single-file rakhne ke liye) */
+const TEACHSTUDIO_HTML_URL = "";
+
+function renderFooter() {
+  return `
+  <footer class="border-t border-white/5 bg-[#050816]/60">
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 text-center">
+      <h3 class="grad-text text-xl font-bold">${ACADEMY.name}</h3>
+      <p class="mt-1 text-sm text-slate-400">Your complete PC software solution & computer training academy</p>
+      <p class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-slate-300">
+        <a href="tel:${ACADEMY.phoneIntl}" class="inline-flex items-center gap-1.5 font-semibold hover:text-emerald-300">📞 ${ACADEMY.phone}</a>
+        <span class="inline-flex items-center gap-1.5">📍 ${ACADEMY.address}</span>
+      </p>
+      <p class="mt-4 max-w-xl mx-auto text-sm text-slate-400">All listings link to official vendor download pages. Use only licensed software — piracy is illegal.</p>
+      <p class="mt-3 text-xs text-slate-600">${ACADEMY.name} © ${new Date().getFullYear()} — All Rights Reserved</p>
+    </div>
+  </footer>`;
+}
+
+function applyBg() {
+  const a = adminGet();
+  const bg = BACKGROUNDS.find(b => b[0]===a.background) || BACKGROUNDS[0];
+  document.getElementById("bg").style.background = bg[2];
+}
+
+function renderTicker() {
+  const headlines = [
+    "🎓 AL-MEHRIA Computer Academy — Admission Open! Naye batch har mahine ke pehle haftay mein shuru",
+    "💻 Basic Computer, Graphic Designing, MS Office, Web Development, Video Editing, Freelancing — 8 courses",
+    "🩺 PC Doctor — computer ka masla likhein, official update links foran hasil karein",
+    "🖥️ TeachStudio Pro — online lectures, screen share aur recording ka mukammal studio",
+    "🌤️ Mosam ka poora hal — 7 din ki peshgi khabar apne shehar ki, Urdu mein",
+    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
+  ];
+  return `
+  <div style="display:flex;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#e11d48,#dc2626,#e11d48);color:#fff;position:relative;z-index:30">
+    <span style="flex-shrink:0;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.3);padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em">🔴 Breaking</span>
+    <div style="position:relative;flex:1;overflow:hidden;padding:6px 0">
+      <span class="ticker-track urdu-font" style="font-size:14px;font-weight:600">${headlines.join("  ●  ")}</span>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const a = adminGet();
+  const tabs = TABS.filter(x => !a.hiddenTabs.includes(x.id));
+  if (!tabs.find(x => x.id === store.active)) store.active = tabs[0]?.id || "academy";
+  let content = "";
+  if (store.active === "academy") content = renderAcademy();
+  else if (store.active === "mosam") content = renderMosam();
+  else if (store.active === "pc-doctor") content = renderPcDoctor();
+  else if (store.active === "teach") content = renderTeach();
+  else if (store.active === "admin") content = renderAdmin();
+  else content = renderPortal();
+
+  document.getElementById("app").innerHTML = `
+    ${renderTicker()}
+    <div style="display:flex;justify-content:center;padding-top:1rem;position:relative;z-index:30">
+      <button onclick="downloadSite()" style="display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:8px 20px;font-size:12px;font-weight:700;color:#a7f3d0;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.3);cursor:pointer" onmouseover="this.style.background='rgba(16,185,129,.3)';this.style.color='#fff'" onmouseout="this.style.background='rgba(16,185,129,.15)';this.style.color='#a7f3d0'">⬇️ Poori website download karein (index.html) — GitHub Pages par deploy karein</button>
+    </div>
+    ${renderHeader()}
+    ${store.query.trim() ? "" : renderTabs()}
+    <main class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">${content}</main>
+    ${renderFooter()}
+  `;
+  applyBg();
+  if (store.active === "teach") loadTeachStudio();
+}
+
+/* ---------- TeachStudio loader ---------- */
+async function loadTeachStudio() {
+  const frame = document.getElementById("teachFrame");
+  if (!frame) return;
+  try {
+    const res = await fetch("teachstudio.html");
+    if (res.ok) { frame.src = "teachstudio.html"; return; }
+  } catch(e) {}
+  frame.srcdoc = `<html><body style="background:#070b14;color:#f8fafc;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><div style="font-size:48px">🖥️</div><h2>TeachStudio Pro</h2><p>Is standalone file ke sath <b>teachstudio.html</b> bhi rakhein, ya TeachStudio ko alag tab mein kholein.</p></div></body></html>`;
+}
+
+/* ---------- Global actions ---------- */
+window.setLang = (l) => { store.lang = l; render(); };
+window.setTab = (id) => { store.active = id; render(); window.scrollTo({top:0, behavior:"smooth"}); };
+window.setQuery = (v) => { store.query = v; render(); };
+window.onPcSearch = (v) => {
+  store.pcq = v;
+  const box = document.getElementById("pcDoctorResults");
+  if (box) box.innerHTML = renderPcResults(v);
+};
+window.adminUnlock = () => {
+  const pw = document.getElementById("adminPw").value;
+  if (pw === adminGet().password) { store.adminUnlocked = true; render(); toast("Welcome Admin!"); }
+  else toast("Ghalat password — dobara koshish karein");
+};
+window.adminLock = () => { store.adminUnlocked = false; render(); };
+window.setBg = (id) => { const a = adminGet(); a.background = id; adminSave(a); };
+window.toggleTab = (id) => {
+  const a = adminGet();
+  a.hiddenTabs = a.hiddenTabs.includes(id) ? a.hiddenTabs.filter(x=>x!==id) : [...a.hiddenTabs, id];
+  adminSave(a);
+};
+window.toggleSection = (id) => {
+  const a = adminGet();
+  const hs = a.hiddenSections || [];
+  a.hiddenSections = hs.includes(id) ? hs.filter(x=>x!==id) : [...hs, id];
+  adminSave(a);
+};
+window.savePassword = () => {
+  const v = document.getElementById("adminNewPw").value.replace(/\s/g,"");
+  if (!v) { toast("Password khali nahi ho sakta"); return; }
+  const a = adminGet(); a.password = v; adminSave(a); toast("Password save ho gaya");
+};
+window.resetPassword = () => { const a = adminGet(); a.password = "7890"; adminSave(a); toast("Password 7890 par reset ho gaya"); };
+window.uploadLogo = (input) => {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { toast("Logo 2MB se chhota hona chahiye"); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const a = adminGet(); a.logo = String(reader.result); adminSave(a);
+    applyLogoFavicon(a.logo);
+    toast("Logo lag gaya — header aur tab icon dono update ho gaye");
+  };
+  reader.readAsDataURL(file);
+};
+window.removeLogo = () => { const a = adminGet(); delete a.logo; adminSave(a); applyLogoFavicon(undefined); toast("Default logo wapas laga diya"); };
+function applyLogoFavicon(logo) {
+  let link = document.querySelector("link[rel='icon']");
+  if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
+  link.href = logo || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E";
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && document.activeElement?.id === "adminPw") adminUnlock();
+});
+
+window.downloadSite = () => {
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: "text/html" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast("Poori website index.html ke naam se download ho rahi hai — GitHub Pages par seedha upload kar lein");
+};
+
+/* Start */
+applyLogoFavicon(adminGet().logo);
+render();
+</script>
+</body>
+</html>

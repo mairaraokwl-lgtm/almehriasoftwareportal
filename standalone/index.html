@@ -24,6 +24,9 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
   ::-webkit-scrollbar-track{background:#0a0f24}
   ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#1b2447,#2a3666);border-radius:999px}
   .tab-scroll::-webkit-scrollbar{display:none}
+  @keyframes tickerScroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+  .ticker-track { display:inline-block; white-space:nowrap; animation: tickerScroll 40s linear infinite; }
+  .ticker-track:hover { animation-play-state: paused; }
 </style>
 </head>
 <body class="min-h-screen text-slate-100">
@@ -784,6 +787,24 @@ function applyBg() {
   document.getElementById("bg").style.background = bg[2];
 }
 
+function renderTicker() {
+  const headlines = [
+    "🎓 AL-MEHRIA Computer Academy — Admission Open! Naye batch har mahine ke pehle haftay mein shuru",
+    "💻 Basic Computer, Graphic Designing, MS Office, Web Development, Video Editing, Freelancing — 8 courses",
+    "🩺 PC Doctor — computer ka masla likhein, official update links foran hasil karein",
+    "🖥️ TeachStudio Pro — online lectures, screen share aur recording ka mukammal studio",
+    "🌤️ Mosam ka poora hal — 7 din ki peshgi khabar apne shehar ki, Urdu mein",
+    "📞 Rabta: M Kashif Ismail — 0302 7822058 — Purana Lari Adda, Meezan Bank wali Gali, Makhdumpur Pahoran",
+  ];
+  return `
+  <div style="display:flex;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#e11d48,#dc2626,#e11d48);color:#fff;position:relative;z-index:30">
+    <span style="flex-shrink:0;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.3);padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em">🔴 Breaking</span>
+    <div style="position:relative;flex:1;overflow:hidden;padding:6px 0">
+      <span class="ticker-track urdu-font" style="font-size:14px;font-weight:600">${headlines.join("  ●  ")}</span>
+    </div>
+  </div>`;
+}
+
 function render() {
   const a = adminGet();
   const tabs = TABS.filter(x => !a.hiddenTabs.includes(x.id));
@@ -797,6 +818,10 @@ function render() {
   else content = renderPortal();
 
   document.getElementById("app").innerHTML = `
+    ${renderTicker()}
+    <div style="display:flex;justify-content:center;padding-top:1rem;position:relative;z-index:30">
+      <button onclick="downloadSite()" style="display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:8px 20px;font-size:12px;font-weight:700;color:#a7f3d0;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.3);cursor:pointer" onmouseover="this.style.background='rgba(16,185,129,.3)';this.style.color='#fff'" onmouseout="this.style.background='rgba(16,185,129,.15)';this.style.color='#a7f3d0'">⬇️ Poori website download karein (index.html) — GitHub Pages par deploy karein</button>
+    </div>
     ${renderHeader()}
     ${store.query.trim() ? "" : renderTabs()}
     <main class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">${content}</main>
@@ -872,6 +897,18 @@ function applyLogoFavicon(logo) {
 window.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && document.activeElement?.id === "adminPw") adminUnlock();
 });
+
+window.downloadSite = () => {
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: "text/html" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast("Poori website index.html ke naam se download ho rahi hai — GitHub Pages par seedha upload kar lein");
+};
 
 /* Start */
 applyLogoFavicon(adminGet().logo);
