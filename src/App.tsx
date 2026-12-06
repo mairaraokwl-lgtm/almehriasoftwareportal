@@ -235,16 +235,17 @@ function AppInner() {
     <div className="relative min-h-screen overflow-x-hidden">
       {tickerTop && tickerBlock}
 
-      {/* Download site button */}
-      <div className="relative z-30 flex justify-center pt-4">
-        <button
-          onClick={downloadSite}
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-5 py-2 text-xs font-bold text-emerald-200 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-500/30 hover:text-white"
-        >
-          <Download className="h-4 w-4" />
-          Poori website download karein (index.html) — GitHub Pages par deploy karein
-        </button>
-      </div>
+      {admin.downloadEnabled !== false && (
+        <div className="relative z-30 flex justify-center pt-4">
+          <button
+            onClick={downloadSite}
+            className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-5 py-2 text-xs font-bold text-emerald-200 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-500/30 hover:text-white"
+          >
+            <Download className="h-4 w-4" />
+            Poori website download karein (index.html) — GitHub Pages par deploy karein
+          </button>
+        </div>
+      )}
 
       {/* Background */}
       <div className="pointer-events-none fixed inset-0 -z-10">

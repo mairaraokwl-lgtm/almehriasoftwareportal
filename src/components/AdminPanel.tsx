@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers, ImagePlus, Trash2, GraduationCap, Newspaper,
+  Lock, Eye, EyeOff, ShieldCheck, KeyRound, Palette, Check, RotateCcw, Layers, ImagePlus, Trash2, GraduationCap, Newspaper, Download,
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 
@@ -16,6 +16,7 @@ export type AdminSettings = {
   tickerSize?: number;
   tickerPosition?: "top" | "bottom";
   tickerCount?: number;
+  downloadEnabled?: boolean;
 };
 
 export const DEFAULT_ADMIN: AdminSettings = {
@@ -27,6 +28,7 @@ export const DEFAULT_ADMIN: AdminSettings = {
   tickerSize: 14,
   tickerPosition: "top",
   tickerCount: 1,
+  downloadEnabled: true,
 };
 
 export function loadAdmin(): AdminSettings {
@@ -387,6 +389,45 @@ export function AdminPanel() {
         <p className="mt-3 text-xs text-slate-500">
           Sabz = visible (show) · Surkh = hidden (hide). Abhi {tabList.length - settings.hiddenTabs.length} of {tabList.length} tabs nazar aa rahe hain.
         </p>
+      </div>
+
+      {/* Download button control */}
+      <div className="glass rounded-2xl p-5">
+        <h4 className="flex items-center gap-2 text-lg font-bold text-white">
+          <Download className="h-5 w-5 text-emerald-300" /> Download Button
+        </h4>
+        <p className="mt-1 text-xs text-slate-400">
+          Website ke upar wala download button chhupayein ya wapas layein — aur yahan se bhi index.html download kar sakte hain.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => update({ downloadEnabled: settings.downloadEnabled === false })}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition ${
+              settings.downloadEnabled === false
+                ? "bg-rose-500/10 text-rose-300 ring-rose-400/30 hover:bg-rose-500/20"
+                : "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30 hover:bg-emerald-500/20"
+            }`}
+          >
+            {settings.downloadEnabled === false ? <EyeOff className="mr-1.5 inline h-4 w-4" /> : <Eye className="mr-1.5 inline h-4 w-4" />}
+            {settings.downloadEnabled === false ? "Download Button Chhupa Hai — Wapas Layein" : "Download Button Nazar Aa Raha Hai — Chhupayein"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = "full-site.html";
+              a.download = "index.html";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              notify("Poori website index.html ke naam se download ho rahi hai", "success");
+            }}
+            className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-sky-400"
+          >
+            Abhi index.html Download Karein
+          </button>
+        </div>
       </div>
 
       {/* Change password */}
