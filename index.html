@@ -15,6 +15,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Fallback: agar yeh file GitHub Pages par raw serve ho rahi hai (bina build ke),
+      // to /src/main.tsx nahi milega — phir poora standalone site (full-site.html) khol dein.
+      (function () {
+        var s = document.querySelector('script[src*="main.tsx"]');
+        if (s) s.addEventListener("error", function () {
+          location.replace("full-site.html");
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
